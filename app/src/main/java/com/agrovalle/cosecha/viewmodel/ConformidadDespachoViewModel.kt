@@ -55,11 +55,15 @@ data class EstadoConformidadUi(
     val tipoConformidad: TipoConformidad = TipoConformidad.CONFORME_NORMAL,
     val motivoExcepcion: String = "",
     val firmaResponsable: String = "",
+    val firmaBase64: String? = null,
     val errorMotivo: String? = null,
     val ultimoResultado: ResultadoConformidad? = null
 ) {
     val requiereMotivo: Boolean
         get() = tipoConformidad == TipoConformidad.CONFORME_EXCEPCION
+
+    val tieneFirmaDibujada: Boolean
+        get() = !firmaBase64.isNullOrBlank()
 
     val puedeConfirmar: Boolean
         get() = !requiereMotivo || motivoExcepcion.trim().isNotEmpty()
@@ -88,7 +92,8 @@ class ConformidadDespachoViewModel(
                 ?.let { nombre -> TipoConformidad.values().firstOrNull { it.name == nombre } }
                 ?: TipoConformidad.CONFORME_NORMAL,
             motivoExcepcion = savedStateHandle.get<String>(CLAVE_MOTIVO_EXCEPCION).orEmpty(),
-            firmaResponsable = savedStateHandle.get<String>(CLAVE_FIRMA_RESPONSABLE).orEmpty()
+            firmaResponsable = savedStateHandle.get<String>(CLAVE_FIRMA_RESPONSABLE).orEmpty(),
+            firmaBase64 = savedStateHandle.get<String>(CLAVE_FIRMA_BASE64)
         )
     )
     val estadoConformidad: StateFlow<EstadoConformidadUi>
@@ -145,6 +150,22 @@ class ConformidadDespachoViewModel(
         _estadoConformidad.update { anterior ->
             anterior.copy(firmaResponsable = firma)
         }
+    }
+
+    fun actualizarFirmaBase64(firmaBase64: String?) {
+        val limpia = firmaBase64?.trim()?.ifBlank { null }
+        if (limpia == null) {
+            savedStateHandle.remove<String>(CLAVE_FIRMA_BASE64)
+        } else {
+            savedStateHandle[CLAVE_FIRMA_BASE64] = limpia
+        }
+        _estadoConformidad.update { anterior ->
+            anterior.copy(firmaBase64 = limpia)
+        }
+    }
+
+    fun limpiarFirmaBase64() {
+        actualizarFirmaBase64(null)
     }
 
     /**
@@ -229,6 +250,7 @@ class ConformidadDespachoViewModel(
                 null
             },
             firmaResponsable = firma,
+            firmaBase64 = actual.firmaBase64,
             fechaHoraConformidad = ahora
         )
         repositorio.guardarConformidad(registro)
@@ -265,6 +287,7 @@ class ConformidadDespachoViewModel(
         const val CLAVE_TIPO_CONFORMIDAD = "conformidad_tipo"
         const val CLAVE_MOTIVO_EXCEPCION = "conformidad_motivo_excepcion"
         const val CLAVE_FIRMA_RESPONSABLE = "conformidad_firma_responsable"
+        const val CLAVE_FIRMA_BASE64 = "conformidad_firma_base64"
     }
 }
 

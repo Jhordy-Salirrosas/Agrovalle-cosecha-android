@@ -27,6 +27,7 @@ data class RegistroConformidadDespacho(
     val tipoConformidad: TipoConformidad,
     val motivoExcepcion: String?,
     val firmaResponsable: String,
+    val firmaBase64: String? = null,
     val fechaHoraConformidad: Date = Date()
 )
 
@@ -60,6 +61,7 @@ class ConformidadDespachoRepositorioRoom(
             tipoConformidad = registro.tipoConformidad.name,
             motivoExcepcion = registro.motivoExcepcion,
             firmaResponsable = registro.firmaResponsable.trim(),
+            firmaBase64 = registro.firmaBase64,
             fechaHoraConformidad = registro.fechaHoraConformidad,
             sincronizado = false
         )
@@ -69,7 +71,7 @@ class ConformidadDespachoRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_CONFORMIDAD,
                 entidadId = conformidadId,
                 referenciaLegible = "${entidad.placaFurgon} • ${entidad.tipoConformidad}",
-                payloadJson = "{\"conformidadId\":$conformidadId,\"placa\":\"${entidad.placaFurgon}\",\"tipo\":\"${entidad.tipoConformidad}\"}",
+                payloadJson = "{\"conformidadId\":$conformidadId,\"placa\":\"${entidad.placaFurgon}\",\"tipo\":\"${entidad.tipoConformidad}\",\"tieneFirma\":${!entidad.firmaBase64.isNullOrBlank()}}",
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = registro.fechaHoraConformidad,
                 fechaActualizacion = registro.fechaHoraConformidad
@@ -98,6 +100,7 @@ class ConformidadDespachoRepositorioRoom(
             tipoConformidad = tipo,
             motivoExcepcion = motivoExcepcion,
             firmaResponsable = firmaResponsable,
+            firmaBase64 = firmaBase64,
             fechaHoraConformidad = fechaHoraConformidad
         )
     }

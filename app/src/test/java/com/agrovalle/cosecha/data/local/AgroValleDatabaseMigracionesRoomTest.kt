@@ -164,7 +164,51 @@ class AgroValleDatabaseMigracionesRoomTest {
     }
 
     @Test
-    fun migrarCadenaCompleta1A8_conservaParihuelasPrevias() {
+    fun migrar8A9_agregaFirmaBase64EnConformidadYGuia() {
+        helper.createDatabase(NOMBRE_BD_PRUEBA, 8).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO despachos (id, placa_furgon, operador, estado, fecha_inicio, fecha_cierre, sincronizado)
+                VALUES (1, 'FURGON-09', 'Capataz', 'EMITIDO', 1700002000000, 1700003000000, 0)
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO conformidades_despacho (id, despacho_id, placa_furgon, operador, conteo_parihuelas, temp_promedio, tipo_conformidad, motivo_excepcion, firma_responsable, fecha_hora_conformidad, sincronizado)
+                VALUES (1, 1, 'FURGON-09', 'Capataz', 2, 13.0, 'CONFORME_NORMAL', NULL, 'Carlos Mendoza', 1700002400000, 0)
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO guias_despacho (id, despacho_id, numero_guia, numero_precinto, placa_furgon, operador, conteo_parihuelas, temp_promedio, tipo_conformidad, motivo_excepcion, firma_responsable, fecha_hora_emision, sincronizado)
+                VALUES (1, 1, 'GR-AV-20261210-0009', 'PREC-09', 'FURGON-09', 'Capataz', 2, 13.0, 'CONFORME_NORMAL', NULL, 'Carlos Mendoza', 1700002500000, 0)
+                """.trimIndent()
+            )
+        }
+
+        val dbMigrada = helper.runMigrationsAndValidate(
+            NOMBRE_BD_PRUEBA,
+            9,
+            true,
+            AgroValleDatabase.MIGRATION_8_9
+        )
+
+        dbMigrada.execSQL("UPDATE conformidades_despacho SET firma_base64 = 'ZmlybWEtY29uZm9ybWlkYWQ=' WHERE id = 1")
+        dbMigrada.execSQL("UPDATE guias_despacho SET firma_base64 = 'ZmlybWEtZ3VpYQ==' WHERE id = 1")
+
+        dbMigrada.query("SELECT firma_base64 FROM conformidades_despacho WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ZmlybWEtY29uZm9ybWlkYWQ=", cursor.getString(0))
+        }
+        dbMigrada.query("SELECT firma_base64 FROM guias_despacho WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ZmlybWEtZ3VpYQ==", cursor.getString(0))
+        }
+        dbMigrada.close()
+    }
+
+    @Test
+    fun migrarCadenaCompleta1A9_conservaParihuelasPrevias() {
         helper.createDatabase(NOMBRE_BD_PRUEBA, 1).use { db ->
             db.execSQL(
                 """
@@ -186,7 +230,8 @@ class AgroValleDatabaseMigracionesRoomTest {
                 AgroValleDatabase.MIGRATION_4_5,
                 AgroValleDatabase.MIGRATION_5_6,
                 AgroValleDatabase.MIGRATION_6_7,
-                AgroValleDatabase.MIGRATION_7_8
+                AgroValleDatabase.MIGRATION_7_8,
+                AgroValleDatabase.MIGRATION_8_9
             )
             .allowMainThreadQueries()
             .build()

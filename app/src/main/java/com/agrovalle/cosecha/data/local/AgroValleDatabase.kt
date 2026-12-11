@@ -62,7 +62,7 @@ import com.agrovalle.cosecha.data.repository.TransaccionRunner
         CierreDiarioEntity::class,
         CierreDestajoOperadorEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -485,6 +485,21 @@ abstract class AgroValleDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 8 -> 9: agrega columna `firma_base64` (PNG Base64 del Canvas)
+         * en `conformidades_despacho` y `guias_despacho`.
+         */
+        val MIGRATION_8_9: Migration = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `conformidades_despacho` ADD COLUMN `firma_base64` TEXT"
+                )
+                db.execSQL(
+                    "ALTER TABLE `guias_despacho` ADD COLUMN `firma_base64` TEXT"
+                )
+            }
+        }
+
         fun inicializar(context: Context) {
             getInstance(context)
         }
@@ -509,7 +524,8 @@ abstract class AgroValleDatabase : RoomDatabase() {
                         MIGRATION_4_5,
                         MIGRATION_5_6,
                         MIGRATION_6_7,
-                        MIGRATION_7_8
+                        MIGRATION_7_8,
+                        MIGRATION_8_9
                     )
                     .build()
                     .also { instance = it }

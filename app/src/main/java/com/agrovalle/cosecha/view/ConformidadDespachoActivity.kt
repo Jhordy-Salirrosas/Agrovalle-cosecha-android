@@ -112,7 +112,23 @@ class ConformidadDespachoActivity : AppCompatActivity() {
                 conformidadViewModel.actualizarFirmaResponsable(texto?.toString().orEmpty())
             }
 
+            lienzoFirma.asignarEscuchadorCambio { tieneTrazos ->
+                if (tieneTrazos) {
+                    tvEstadoFirmaCanvas.text = getString(R.string.conformidad_firma_capturada)
+                } else {
+                    tvEstadoFirmaCanvas.text = getString(R.string.conformidad_firma_pendiente)
+                }
+            }
+
+            btnLimpiarFirma.setOnClickListener {
+                lienzoFirma.limpiarFirma()
+                conformidadViewModel.limpiarFirmaBase64()
+            }
+
             btnRegistrarConformidad.setOnClickListener {
+                if (lienzoFirma.tieneTrazos()) {
+                    conformidadViewModel.actualizarFirmaBase64(lienzoFirma.exportarBase64())
+                }
                 conformidadViewModel.solicitarConfirmacion()
             }
         }
@@ -165,6 +181,9 @@ class ConformidadDespachoActivity : AppCompatActivity() {
             }
             if (etFirmaResponsable.text?.toString().orEmpty() != estado.firmaResponsable) {
                 etFirmaResponsable.setText(estado.firmaResponsable)
+            }
+            if (estado.tieneFirmaDibujada) {
+                tvEstadoFirmaCanvas.text = getString(R.string.conformidad_firma_capturada)
             }
         }
 

@@ -26,6 +26,7 @@ data class GuiaElectronicaDespacho(
     val tipoConformidad: TipoConformidad,
     val motivoExcepcion: String?,
     val firmaResponsable: String,
+    val firmaBase64: String? = null,
     val fechaHoraEmision: Date = Date()
 )
 
@@ -79,6 +80,7 @@ class EmitirGuiaRepositorioRoom(
             tipoConformidad = tipo,
             motivoExcepcion = entidad.motivoExcepcion,
             firmaResponsable = entidad.firmaResponsable,
+            firmaBase64 = entidad.firmaBase64,
             fechaHoraConformidad = entidad.fechaHoraConformidad
         )
     }
@@ -103,6 +105,7 @@ class EmitirGuiaRepositorioRoom(
             tipoConformidad = guia.tipoConformidad.name,
             motivoExcepcion = guia.motivoExcepcion,
             firmaResponsable = guia.firmaResponsable.trim(),
+            firmaBase64 = guia.firmaBase64,
             fechaHoraEmision = guia.fechaHoraEmision,
             sincronizado = false
         )
@@ -119,7 +122,7 @@ class EmitirGuiaRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_GUIA_DESPACHO,
                 entidadId = guiaId,
                 referenciaLegible = "${entidad.numeroGuia} • Precinto ${entidad.numeroPrecinto}",
-                payloadJson = "{\"guiaId\":$guiaId,\"numeroGuia\":\"${entidad.numeroGuia}\",\"precinto\":\"${entidad.numeroPrecinto}\"}",
+                payloadJson = "{\"guiaId\":$guiaId,\"numeroGuia\":\"${entidad.numeroGuia}\",\"precinto\":\"${entidad.numeroPrecinto}\",\"tieneFirma\":${!entidad.firmaBase64.isNullOrBlank()}}",
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = guia.fechaHoraEmision,
                 fechaActualizacion = guia.fechaHoraEmision
@@ -141,6 +144,7 @@ class EmitirGuiaRepositorioRoom(
                 tipoConformidad = tipo,
                 motivoExcepcion = entidad.motivoExcepcion,
                 firmaResponsable = entidad.firmaResponsable,
+                firmaBase64 = entidad.firmaBase64,
                 fechaHoraEmision = entidad.fechaHoraEmision
             )
         }

@@ -43,6 +43,8 @@ data class ConformidadDespachoEntity(
     val motivoExcepcion: String? = null,
     @ColumnInfo(name = "firma_responsable")
     val firmaResponsable: String,
+    @ColumnInfo(name = "firma_base64")
+    val firmaBase64: String? = null,
     @ColumnInfo(name = "fecha_hora_conformidad")
     val fechaHoraConformidad: Date,
     val sincronizado: Boolean = false
