@@ -1,11 +1,15 @@
 package com.agrovalle.cosecha.data.repository
 
+import com.agrovalle.cosecha.data.local.AgroValleDatabase
+import com.agrovalle.cosecha.data.local.dao.ControlTermicoDao
+import com.agrovalle.cosecha.data.local.dao.DespachoDao
+import com.agrovalle.cosecha.data.local.dao.SincronizacionDao
+import com.agrovalle.cosecha.data.local.entity.ColaSincronizacionEntity
+import com.agrovalle.cosecha.data.local.entity.MedicionTermicaEntity
 import java.util.Date
 
 /**
  * Medición de temperatura de pulpa en 3 puntos por parihuela/despacho (AGV-011).
- * No es una entidad Room; se mantiene detrás de [ControlTermicoRepositorio]
- * hasta integrar la migración de base de datos.
  */
 data class MedicionTermica(
     val placaFurgon: String,
@@ -28,38 +32,90 @@ interface ControlTermicoRepositorio {
 }
 
 /**
- * Implementación temporal en memoria de [ControlTermicoRepositorio].
+ * Implementación real sobre Room de [ControlTermicoRepositorio].
  */
-class ControlTermicoRepositorioMemoria : ControlTermicoRepositorio {
+class ControlTermicoRepositorioRoom(
+    private val controlTermicoDao: ControlTermicoDao,
+    private val despachoDao: DespachoDao,
+    private val sincronizacionDao: SincronizacionDao
+) : ControlTermicoRepositorio {
 
     override suspend fun guardarMedicionTermica(medicion: MedicionTermica) {
-        synchronized(medicionesEnMemoria) {
-            medicionesEnMemoria.add(medicion)
-        }
+        val placaLimpia = medicion.placaFurgon.trim()
+        val despachoId = despachoDao.obtenerDespachoPorPlacaYEstado(placaLimpia)?.id
+        val entidad = MedicionTermicaEntity(
+            despachoId = despachoId,
+            placaFurgon = placaLimpia,
+            codigoParihuela = medicion.codigoParihuela.trim(),
+            operador = medicion.operador.trim(),
+            tempPunto1 = medicion.temperaturaPunto1,
+            tempPunto2 = medicion.temperaturaPunto2,
+            tempPunto3 = medicion.temperaturaPunto3,
+            tempPromedio = medicion.temperaturaPromedio,
+            fechaHoraRegistro = medicion.fechaHoraRegistro,
+            sincronizado = false
+        )
+        val medicionId = controlTermicoDao.insertarMedicion(entidad)
+        sincronizacionDao.encolarRegistro(
+            ColaSincronizacionEntity(
+                tipoEntidad = ColaSincronizacionEntity.TIPO_MEDICION_TERMICA,
+                entidadId = medicionId,
+                referenciaLegible = "${entidad.placaFurgon} • ${entidad.codigoParihuela} (${"%.1f".format(entidad.tempPromedio)} °C)",
+                payloadJson = "{\"medicionId\":$medicionId,\"placa\":\"${entidad.placaFurgon}\",\"promedio\":${entidad.tempPromedio}}",
+                estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
+                fechaCreacion = medicion.fechaHoraRegistro,
+                fechaActualizacion = medicion.fechaHoraRegistro
+            )
+        )
     }
 
     override suspend fun obtenerUltimaMedicion(
         placaFurgon: String,
         codigoParihuela: String
     ): MedicionTermica? {
-        val placaLimpia = placaFurgon.trim()
-        val codigoLimpio = codigoParihuela.trim()
-        return synchronized(medicionesEnMemoria) {
-            medicionesEnMemoria.lastOrNull {
-                it.placaFurgon.equals(placaLimpia, ignoreCase = true) &&
-                    it.codigoParihuela.equals(codigoLimpio, ignoreCase = true)
-            }
-        }
+        return controlTermicoDao
+            .obtenerUltimaMedicion(placaFurgon.trim(), codigoParihuela.trim())
+            ?.aModelo()
     }
 
     override suspend fun obtenerMedicionesPorFurgon(placaFurgon: String): List<MedicionTermica> {
-        val placaLimpia = placaFurgon.trim()
-        return synchronized(medicionesEnMemoria) {
-            medicionesEnMemoria.filter { it.placaFurgon.equals(placaLimpia, ignoreCase = true) }
-        }
+        return controlTermicoDao
+            .obtenerMedicionesPorFurgon(placaFurgon.trim())
+            .map { it.aModelo() }
     }
 
-    companion object {
-        private val medicionesEnMemoria = mutableListOf<MedicionTermica>()
+    private fun MedicionTermicaEntity.aModelo(): MedicionTermica {
+        return MedicionTermica(
+            placaFurgon = placaFurgon,
+            codigoParihuela = codigoParihuela,
+            operador = operador,
+            temperaturaPunto1 = tempPunto1,
+            temperaturaPunto2 = tempPunto2,
+            temperaturaPunto3 = tempPunto3,
+            temperaturaPromedio = tempPromedio,
+            fechaHoraRegistro = fechaHoraRegistro
+        )
     }
+}
+
+/**
+ * Fachada compatible con las Activity existentes que delega directamente en Room
+ * a través del singleton [AgroValleDatabase] (patrón S09 del curso).
+ */
+class ControlTermicoRepositorioMemoria : ControlTermicoRepositorio {
+
+    private fun obtenerRoom(): ControlTermicoRepositorioRoom {
+        return AgroValleDatabase.obtenerInstanciaInicializada().crearControlTermicoRepositorio()
+    }
+
+    override suspend fun guardarMedicionTermica(medicion: MedicionTermica) =
+        obtenerRoom().guardarMedicionTermica(medicion)
+
+    override suspend fun obtenerUltimaMedicion(
+        placaFurgon: String,
+        codigoParihuela: String
+    ): MedicionTermica? = obtenerRoom().obtenerUltimaMedicion(placaFurgon, codigoParihuela)
+
+    override suspend fun obtenerMedicionesPorFurgon(placaFurgon: String): List<MedicionTermica> =
+        obtenerRoom().obtenerMedicionesPorFurgon(placaFurgon)
 }

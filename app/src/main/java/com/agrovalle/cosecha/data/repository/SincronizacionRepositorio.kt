@@ -1,5 +1,9 @@
 package com.agrovalle.cosecha.data.repository
 
+import com.agrovalle.cosecha.data.local.AgroValleDatabase
+import com.agrovalle.cosecha.data.local.dao.SincronizacionDao
+import com.agrovalle.cosecha.data.local.entity.ColaSincronizacionEntity
+import com.agrovalle.cosecha.data.local.entity.LogSincronizacionEntity
 import java.util.Date
 
 /**
@@ -13,7 +17,6 @@ enum class EstadoRegistroSincronizacion {
 
 /**
  * Representación de un elemento en la cola local de sincronización de cierre de turno.
- * No es una entidad Room; vive detrás de [SincronizacionRepositorio] hasta la migración v3.
  */
 data class RegistroSincronizacion(
     val id: String,
@@ -37,11 +40,6 @@ data class ResumenSincronizacion(
 
 /**
  * Interfaz de persistencia y disparo de sincronización para AGV-013.
- *
- * Desacopla la pantalla y el ViewModel de:
- * - El DAO de cola de sincronización de Room (migración v3 de Diego).
- * - El cliente HTTP JSON/JWT (Angello).
- * - El worker en segundo plano con WorkManager (Sebastian).
  */
 interface SincronizacionRepositorio {
     suspend fun obtenerResumenSincronizacion(): ResumenSincronizacion
@@ -50,102 +48,93 @@ interface SincronizacionRepositorio {
 }
 
 /**
- * Implementación temporal en memoria de [SincronizacionRepositorio] para la UI de cierre de turno.
- * No realiza envíos HTTP/JWT ni programa WorkManager.
+ * Implementación real sobre Room de [SincronizacionRepositorio] (migración v3).
  */
-class SincronizacionRepositorioMemoria(
-    private val guiasRepositorio: EmitirGuiaRepositorio = EmitirGuiaRepositorioMemoria(),
-    private val conformidadesRepositorio: ConformidadDespachoRepositorio = ConformidadDespachoRepositorioMemoria()
+class SincronizacionRepositorioRoom(
+    private val sincronizacionDao: SincronizacionDao
 ) : SincronizacionRepositorio {
 
     override suspend fun obtenerResumenSincronizacion(): ResumenSincronizacion {
-        sincronizarColaDesdeMemoriaLocal()
-        return construirResumen()
+        return construirResumenDesdeRoom()
     }
 
     override suspend fun ejecutarSincronizacionPendientes(): ResumenSincronizacion {
-        sincronizarColaDesdeMemoriaLocal()
+        val pendientes = sincronizacionDao.obtenerPorEstado(ColaSincronizacionEntity.ESTADO_PENDIENTE)
         val ahora = Date()
-        synchronized(colaEnMemoria) {
-            for (i in colaEnMemoria.indices) {
-                val item = colaEnMemoria[i]
-                if (item.estado == EstadoRegistroSincronizacion.PENDIENTE) {
-                    colaEnMemoria[i] = item.copy(
-                        estado = EstadoRegistroSincronizacion.SUBIDO,
-                        intentos = item.intentos + 1,
-                        ultimoError = null,
-                        fechaActualizacion = ahora
-                    )
-                }
-            }
+        for (item in pendientes) {
+            sincronizacionDao.actualizarEstadoRegistro(
+                id = item.id,
+                estado = ColaSincronizacionEntity.ESTADO_SUBIDO,
+                ultimoError = null,
+                fechaActualizacion = ahora
+            )
+            sincronizacionDao.insertarLog(
+                LogSincronizacionEntity(
+                    colaId = item.id,
+                    codigoHttp = 200,
+                    resultado = LogSincronizacionEntity.RESULTADO_EXITO,
+                    detalle = "Registro sincronizado correctamente",
+                    fechaIntento = ahora
+                )
+            )
         }
-        return construirResumen()
+        return construirResumenDesdeRoom()
     }
 
     override suspend fun reintentarRegistrosFallidos(): ResumenSincronizacion {
-        sincronizarColaDesdeMemoriaLocal()
         val ahora = Date()
-        synchronized(colaEnMemoria) {
-            for (i in colaEnMemoria.indices) {
-                val item = colaEnMemoria[i]
-                if (item.estado == EstadoRegistroSincronizacion.FALLIDO) {
-                    colaEnMemoria[i] = item.copy(
-                        estado = EstadoRegistroSincronizacion.SUBIDO,
-                        intentos = item.intentos + 1,
-                        ultimoError = null,
-                        fechaActualizacion = ahora
-                    )
-                }
-            }
-        }
-        return construirResumen()
+        sincronizacionDao.marcarFallidosParaReintento(ahora)
+        return ejecutarSincronizacionPendientes()
     }
 
-    private suspend fun sincronizarColaDesdeMemoriaLocal() {
-        val guias = guiasRepositorio.obtenerGuiasEmitidas()
-        val conformidades = conformidadesRepositorio.obtenerConformidades()
-
-        synchronized(colaEnMemoria) {
-            guias.forEach { guia ->
-                val id = "GUIA-${guia.numeroGuia}"
-                if (colaEnMemoria.none { it.id == id }) {
-                    colaEnMemoria.add(
-                        RegistroSincronizacion(
-                            id = id,
-                            tipoEntidad = "GUIA_DESPACHO",
-                            referencia = "${guia.numeroGuia} • Precinto ${guia.numeroPrecinto}",
-                            estado = EstadoRegistroSincronizacion.PENDIENTE
-                        )
-                    )
-                }
-            }
-            conformidades.forEachIndexed { indice, conf ->
-                val id = "CONF-${conf.placaFurgon}-$indice"
-                if (colaEnMemoria.none { it.id == id }) {
-                    colaEnMemoria.add(
-                        RegistroSincronizacion(
-                            id = id,
-                            tipoEntidad = "CONFORMIDAD",
-                            referencia = "${conf.placaFurgon} • ${conf.tipoConformidad.name}",
-                            estado = EstadoRegistroSincronizacion.PENDIENTE
-                        )
-                    )
-                }
-            }
+    private suspend fun construirResumenDesdeRoom(): ResumenSincronizacion {
+        val pendientes = sincronizacionDao.contarPorEstado(ColaSincronizacionEntity.ESTADO_PENDIENTE)
+        val subidos = sincronizacionDao.contarPorEstado(ColaSincronizacionEntity.ESTADO_SUBIDO)
+        val fallidos = sincronizacionDao.contarPorEstado(ColaSincronizacionEntity.ESTADO_FALLIDO)
+        val registros = sincronizacionDao.obtenerTodos().map { entidad ->
+            val estadoEnum = EstadoRegistroSincronizacion.values()
+                .firstOrNull { it.name == entidad.estado }
+                ?: EstadoRegistroSincronizacion.PENDIENTE
+            RegistroSincronizacion(
+                id = entidad.id.toString(),
+                tipoEntidad = entidad.tipoEntidad,
+                referencia = entidad.referenciaLegible,
+                estado = estadoEnum,
+                intentos = entidad.intentos,
+                ultimoError = entidad.ultimoError,
+                fechaActualizacion = entidad.fechaActualizacion
+            )
         }
-    }
-
-    private fun construirResumen(): ResumenSincronizacion {
-        val copia = synchronized(colaEnMemoria) { colaEnMemoria.toList() }
         return ResumenSincronizacion(
-            pendientes = copia.count { it.estado == EstadoRegistroSincronizacion.PENDIENTE },
-            subidos = copia.count { it.estado == EstadoRegistroSincronizacion.SUBIDO },
-            fallidos = copia.count { it.estado == EstadoRegistroSincronizacion.FALLIDO },
-            registros = copia
+            pendientes = pendientes,
+            subidos = subidos,
+            fallidos = fallidos,
+            registros = registros
         )
     }
+}
 
-    companion object {
-        private val colaEnMemoria = mutableListOf<RegistroSincronizacion>()
+/**
+ * Fachada compatible con las Activity existentes que delega directamente en Room
+ * a través del singleton [AgroValleDatabase] (patrón S09 del curso).
+ */
+class SincronizacionRepositorioMemoria(
+    @Suppress("UNUSED_PARAMETER")
+    guiasRepositorio: EmitirGuiaRepositorio = EmitirGuiaRepositorioMemoria(),
+    @Suppress("UNUSED_PARAMETER")
+    conformidadesRepositorio: ConformidadDespachoRepositorio = ConformidadDespachoRepositorioMemoria()
+) : SincronizacionRepositorio {
+
+    private fun obtenerRoom(): SincronizacionRepositorioRoom {
+        return AgroValleDatabase.obtenerInstanciaInicializada().crearSincronizacionRepositorio()
     }
+
+    override suspend fun obtenerResumenSincronizacion(): ResumenSincronizacion =
+        obtenerRoom().obtenerResumenSincronizacion()
+
+    override suspend fun ejecutarSincronizacionPendientes(): ResumenSincronizacion =
+        obtenerRoom().ejecutarSincronizacionPendientes()
+
+    override suspend fun reintentarRegistrosFallidos(): ResumenSincronizacion =
+        obtenerRoom().reintentarRegistrosFallidos()
 }

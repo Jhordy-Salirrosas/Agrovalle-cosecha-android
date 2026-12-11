@@ -7,5 +7,6 @@ enum class EstadoParihuela {
     ABIERTA,
     RETENIDA_CALIDAD,
     SELLADA,
-    SELLADA_ANTICIPADA
+    SELLADA_ANTICIPADA,
+    DESPACHADA
 }
