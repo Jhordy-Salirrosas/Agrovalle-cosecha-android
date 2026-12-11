@@ -44,6 +44,7 @@ android {
     }
 
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         // Fuerza JUnit 4 en todas las tareas de test unitario (app/src/test).
         unitTests.all {
             it.useJUnit()
@@ -52,6 +53,7 @@ android {
 
     sourceSets {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
+        getByName("debug").assets.srcDir("$projectDir/schemas")
     }
 }
 
@@ -83,7 +85,7 @@ dependencies {
     // WorkManager (Sprint 2 - alertas periódicas de tiempo de espera)
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 
-    // Room (Sprint 2 - base de persistencia local)
+    // Room (Sprint 2 y Sprint 3 - base de persistencia local)
     val roomVersion = "2.6.1"
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
@@ -98,6 +100,10 @@ dependencies {
     // ------------------------------------------------------------------
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:1.9.22")
+    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("androidx.test:core:1.5.0")
+    testImplementation("androidx.test.ext:junit:1.1.5")
+    testImplementation("androidx.room:room-testing:$roomVersion")
 
     // ------------------------------------------------------------------
     // Tests instrumentados (app/src/androidTest) -> requieren dispositivo/emulador
