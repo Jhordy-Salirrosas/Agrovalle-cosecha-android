@@ -3,7 +3,9 @@ package com.agrovalle.cosecha.data.repository
 import com.agrovalle.cosecha.data.local.AgroValleDatabase
 import com.agrovalle.cosecha.data.local.dao.SincronizacionDao
 import com.agrovalle.cosecha.data.local.entity.ColaSincronizacionEntity
-import com.agrovalle.cosecha.data.local.entity.LogSincronizacionEntity
+import com.agrovalle.cosecha.data.remote.ClienteSincronizacion
+import com.agrovalle.cosecha.data.remote.ClienteSincronizacionHttp
+import com.agrovalle.cosecha.data.remote.ConfiguracionSincronizacion
 import java.util.Date
 
 /**
@@ -48,10 +50,13 @@ interface SincronizacionRepositorio {
 }
 
 /**
- * Implementación real sobre Room de [SincronizacionRepositorio] (migración v3).
+ * Implementación real sobre Room + [ProcesadorColaSincronizacion] de [SincronizacionRepositorio].
  */
 class SincronizacionRepositorioRoom(
-    private val sincronizacionDao: SincronizacionDao
+    private val sincronizacionDao: SincronizacionDao,
+    private val clienteSincronizacion: ClienteSincronizacion = ClienteSincronizacionHttp(),
+    private val endpointUrl: String = ConfiguracionSincronizacion.ENDPOINT_POR_DEFECTO,
+    private val tokenJwt: String? = null
 ) : SincronizacionRepositorio {
 
     override suspend fun obtenerResumenSincronizacion(): ResumenSincronizacion {
@@ -59,31 +64,17 @@ class SincronizacionRepositorioRoom(
     }
 
     override suspend fun ejecutarSincronizacionPendientes(): ResumenSincronizacion {
-        val pendientes = sincronizacionDao.obtenerPorEstado(ColaSincronizacionEntity.ESTADO_PENDIENTE)
-        val ahora = Date()
-        for (item in pendientes) {
-            sincronizacionDao.actualizarEstadoRegistro(
-                id = item.id,
-                estado = ColaSincronizacionEntity.ESTADO_SUBIDO,
-                ultimoError = null,
-                fechaActualizacion = ahora
-            )
-            sincronizacionDao.insertarLog(
-                LogSincronizacionEntity(
-                    colaId = item.id,
-                    codigoHttp = 200,
-                    resultado = LogSincronizacionEntity.RESULTADO_EXITO,
-                    detalle = "Registro sincronizado correctamente",
-                    fechaIntento = ahora
-                )
-            )
-        }
+        val procesador = ProcesadorColaSincronizacion(sincronizacionDao, clienteSincronizacion)
+        procesador.procesarPendientes(
+            endpointUrl = endpointUrl,
+            tokenJwt = tokenJwt,
+            ahora = Date()
+        )
         return construirResumenDesdeRoom()
     }
 
     override suspend fun reintentarRegistrosFallidos(): ResumenSincronizacion {
-        val ahora = Date()
-        sincronizacionDao.marcarFallidosParaReintento(ahora)
+        sincronizacionDao.marcarFallidosParaReintento(Date())
         return ejecutarSincronizacionPendientes()
     }
 
@@ -115,8 +106,7 @@ class SincronizacionRepositorioRoom(
 }
 
 /**
- * Fachada compatible con las Activity existentes que delega directamente en Room
- * a través del singleton [AgroValleDatabase] (patrón S09 del curso).
+ * Fachada compatible que delega directamente en Room a través del singleton [AgroValleDatabase].
  */
 class SincronizacionRepositorioMemoria(
     @Suppress("UNUSED_PARAMETER")

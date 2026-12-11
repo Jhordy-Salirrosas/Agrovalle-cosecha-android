@@ -13,6 +13,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.agrovalle.cosecha.R
 import com.agrovalle.cosecha.data.repository.SincronizacionRepositorioMemoria
 import com.agrovalle.cosecha.databinding.ActivityCierreSincronizacionBinding
@@ -21,6 +23,7 @@ import com.agrovalle.cosecha.viewmodel.CierreSincronizacionViewModel
 import com.agrovalle.cosecha.viewmodel.CierreSincronizacionViewModelFactory
 import com.agrovalle.cosecha.viewmodel.EstadoProcesoSincronizacion
 import com.agrovalle.cosecha.viewmodel.EstadoSincronizacionUi
+import com.agrovalle.cosecha.worker.SincronizacionCierreWorker
 import kotlinx.coroutines.launch
 
 /**
@@ -32,6 +35,7 @@ import kotlinx.coroutines.launch
  * - Toolbar con menú de opciones (`onCreateOptionsMenu` / `onOptionsItemSelected`, S12).
  * - RecyclerView con [RegistroSincronizacionAdapter] (S09).
  * - ViewModel con `SavedStateHandle` + `StateFlow` observado con `repeatOnLifecycle(STARTED)` (S09-S10).
+ * - Disparo y observación real de [SincronizacionCierreWorker] vía WorkManager.
  */
 class CierreSincronizacionActivity : AppCompatActivity() {
 
@@ -54,6 +58,7 @@ class CierreSincronizacionActivity : AppCompatActivity() {
         configurarExtrasIniciales()
         configurarEventos()
         observarEstadoSincronizacion()
+        observarWorkerSincronizacion()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -69,6 +74,17 @@ class CierreSincronizacionActivity : AppCompatActivity() {
             }
             R.id.accion_actualizar_sync -> {
                 cierreSincronizacionViewModel.cargarResumen()
+                true
+            }
+            R.id.accion_reporte_cierre -> {
+                val estado = cierreSincronizacionViewModel.estadoSincronizacion.value
+                val intentReporte = ReporteCierreDiarioActivity.newIntent(
+                    context = this,
+                    operador = estado.operador,
+                    jornada = estado.jornada,
+                    fundo = estado.fundo
+                )
+                startActivity(intentReporte)
                 true
             }
             else -> super.onOptionsItemSelected(item)
@@ -96,14 +112,56 @@ class CierreSincronizacionActivity : AppCompatActivity() {
         binding.apply {
             btnSincronizarAhora.setOnClickListener {
                 FeedbackUtil.ejecutarFeedbackConfirmacion(this@CierreSincronizacionActivity, esAlerta = false)
-                cierreSincronizacionViewModel.sincronizarAhora()
+                cierreSincronizacionViewModel.notificarEstadoWorker(
+                    EstadoProcesoSincronizacion.SINCRONIZANDO,
+                    "Sincronización encolada. Se ejecutará automáticamente al haber red..."
+                )
+                SincronizacionCierreWorker.programarSincronizacionConRed(
+                    context = this@CierreSincronizacionActivity,
+                    reintentarFallidos = false
+                )
             }
 
             btnReintentarFallidos.setOnClickListener {
                 FeedbackUtil.ejecutarFeedbackConfirmacion(this@CierreSincronizacionActivity, esAlerta = false)
-                cierreSincronizacionViewModel.reintentarFallidos()
+                cierreSincronizacionViewModel.notificarEstadoWorker(
+                    EstadoProcesoSincronizacion.SINCRONIZANDO,
+                    "Reintento de fallidos programado con backoff exponencial..."
+                )
+                SincronizacionCierreWorker.programarSincronizacionConRed(
+                    context = this@CierreSincronizacionActivity,
+                    reintentarFallidos = true
+                )
             }
         }
+    }
+
+    private fun observarWorkerSincronizacion() {
+        WorkManager.getInstance(applicationContext)
+            .getWorkInfosForUniqueWorkLiveData(SincronizacionCierreWorker.NOMBRE_TRABAJO_UNICO)
+            .observe(this) { listaTrabajos ->
+                val trabajo = listaTrabajos?.firstOrNull() ?: return@observe
+                when (trabajo.state) {
+                    WorkInfo.State.ENQUEUED -> {
+                        cierreSincronizacionViewModel.notificarEstadoWorker(
+                            EstadoProcesoSincronizacion.SINCRONIZANDO,
+                            "Esperando conexión de red para sincronizar cola..."
+                        )
+                    }
+                    WorkInfo.State.RUNNING -> {
+                        cierreSincronizacionViewModel.notificarEstadoWorker(
+                            EstadoProcesoSincronizacion.SINCRONIZANDO,
+                            "Enviando registros pendientes al servidor..."
+                        )
+                    }
+                    WorkInfo.State.SUCCEEDED,
+                    WorkInfo.State.FAILED,
+                    WorkInfo.State.CANCELLED -> {
+                        cierreSincronizacionViewModel.cargarResumen()
+                    }
+                    else -> Unit
+                }
+            }
     }
 
     private fun observarEstadoSincronizacion() {

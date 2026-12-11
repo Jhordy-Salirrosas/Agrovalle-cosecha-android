@@ -141,10 +141,23 @@ class AgroValleDaosYRepositoriosRoomTest {
 
     @Test
     fun flujoRoomTermicoConformidadGuiaYSincronizacionCompleto() = runBlocking {
+        val clienteOk = object : com.agrovalle.cosecha.data.remote.ClienteSincronizacion {
+            override suspend fun enviarRegistro(
+                endpointUrl: String,
+                tokenJwt: String?,
+                tipoEntidad: String,
+                payloadJson: String
+            ) = com.agrovalle.cosecha.data.remote.RespuestaEnvioSincronizacion(
+                codigoHttp = 200,
+                exitoso = true,
+                resultado = com.agrovalle.cosecha.data.remote.ClienteSincronizacionHttp.RESULTADO_EXITO,
+                detalle = "OK simulado"
+            )
+        }
         val repoTermico = baseDatos.crearControlTermicoRepositorio()
         val repoConformidad = baseDatos.crearConformidadDespachoRepositorio()
         val repoGuia = baseDatos.crearEmitirGuiaRepositorio()
-        val repoSync = baseDatos.crearSincronizacionRepositorio()
+        val repoSync = baseDatos.crearSincronizacionRepositorio(clienteSincronizacion = clienteOk)
 
         // Crear despacho activo en Room
         val despachoId = baseDatos.despachoDao().insertarDespacho(
