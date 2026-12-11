@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/accion_control_termico"
+        android:title="@string/despacho_accion_termico"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/accion_conformidad_despacho"
+        android:title="@string/despacho_accion_conformidad"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/accion_emitir_guia"
+        android:title="@string/despacho_accion_emitir_guia"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/accion_reiniciar_despacho"
+        android:title="@string/despacho_accion_reiniciar"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/accion_finalizar_despacho"
+        android:title="@string/despacho_accion_finalizar"
+        app:showAsAction="never" />
+
+</menu>
