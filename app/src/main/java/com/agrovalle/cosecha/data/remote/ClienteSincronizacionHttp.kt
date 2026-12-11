@@ -90,6 +90,16 @@ class ClienteSincronizacionHttp(
             )
         }
 
+        val validacion = ContratoSincronizacionErp.validarPayload(tipoEntidad, payloadJson)
+        if (validacion is ResultadoValidacionContrato.Invalido) {
+            return@withContext RespuestaEnvioSincronizacion(
+                codigoHttp = 0,
+                exitoso = false,
+                resultado = RESULTADO_ERROR_CONTRATO,
+                detalle = validacion.mensajeResumen
+            )
+        }
+
         var conexion: HttpURLConnection? = null
         try {
             val url = URL(endpointUrl)
@@ -100,13 +110,17 @@ class ClienteSincronizacionHttp(
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("X-Tipo-Entidad", tipoEntidad)
+                setRequestProperty(ContratoSincronizacionErp.CABECERA_TIPO_ENTIDAD, tipoEntidad)
+                setRequestProperty(
+                    ContratoSincronizacionErp.CABECERA_VERSION_CONTRATO,
+                    ContratoSincronizacionErp.VERSION_CONTRATO
+                )
                 if (!tokenJwt.isNullOrBlank()) {
                     setRequestProperty("Authorization", "Bearer $tokenJwt")
                 }
             }
 
-            val cuerpo = """{"tipoEntidad":"$tipoEntidad","payload":$payloadJson}"""
+            val cuerpo = ContratoSincronizacionErp.construirSobreEnvio(tipoEntidad, payloadJson)
             conexion.outputStream.use { salida ->
                 salida.write(cuerpo.toByteArray(Charsets.UTF_8))
                 salida.flush()
@@ -114,6 +128,7 @@ class ClienteSincronizacionHttp(
 
             val codigo = conexion.responseCode
             val mensaje = conexion.responseMessage.orEmpty().ifBlank { "HTTP $codigo" }
+            val retryAfter = conexion.getHeaderField("Retry-After")?.trim()
             when {
                 codigo in 200..299 -> RespuestaEnvioSincronizacion(
                     codigoHttp = codigo,
@@ -126,6 +141,21 @@ class ClienteSincronizacionHttp(
                     exitoso = false,
                     resultado = RESULTADO_ERROR_AUTH,
                     detalle = "Error de autorización ($codigo): $mensaje"
+                )
+                codigo == 429 -> {
+                    val sufijoRetry = if (!retryAfter.isNullOrBlank()) " (Retry-After: ${retryAfter}s)" else ""
+                    RespuestaEnvioSincronizacion(
+                        codigoHttp = codigo,
+                        exitoso = false,
+                        resultado = RESULTADO_ERROR_LIMITE,
+                        detalle = "Límite de peticiones excedido (429)$sufijoRetry: $mensaje"
+                    )
+                }
+                codigo == 400 || codigo == 422 -> RespuestaEnvioSincronizacion(
+                    codigoHttp = codigo,
+                    exitoso = false,
+                    resultado = RESULTADO_ERROR_CONTRATO,
+                    detalle = "Payload rechazado por el ERP ($codigo): $mensaje"
                 )
                 else -> RespuestaEnvioSincronizacion(
                     codigoHttp = codigo,
@@ -150,6 +180,8 @@ class ClienteSincronizacionHttp(
         const val RESULTADO_EXITO = "EXITO"
         const val RESULTADO_ERROR_RED = "ERROR_RED"
         const val RESULTADO_ERROR_AUTH = "ERROR_AUTH"
+        const val RESULTADO_ERROR_LIMITE = "ERROR_LIMITE"
+        const val RESULTADO_ERROR_CONTRATO = "ERROR_CONTRATO"
         const val RESULTADO_ERROR_SERVIDOR = "ERROR_SERVIDOR"
     }
 }

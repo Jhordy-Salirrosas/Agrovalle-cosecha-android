@@ -38,6 +38,8 @@ data class LogSincronizacionEntity(
         const val RESULTADO_EXITO = "EXITO"
         const val RESULTADO_ERROR_RED = "ERROR_RED"
         const val RESULTADO_ERROR_AUTH = "ERROR_AUTH"
+        const val RESULTADO_ERROR_LIMITE = "ERROR_LIMITE"
+        const val RESULTADO_ERROR_CONTRATO = "ERROR_CONTRATO"
         const val RESULTADO_ERROR_SERVIDOR = "ERROR_SERVIDOR"
     }
 }

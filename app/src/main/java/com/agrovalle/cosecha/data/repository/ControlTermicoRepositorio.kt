@@ -61,7 +61,16 @@ class ControlTermicoRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_MEDICION_TERMICA,
                 entidadId = medicionId,
                 referenciaLegible = "${entidad.placaFurgon} • ${entidad.codigoParihuela} (${"%.1f".format(entidad.tempPromedio)} °C)",
-                payloadJson = "{\"medicionId\":$medicionId,\"placa\":\"${entidad.placaFurgon}\",\"promedio\":${entidad.tempPromedio}}",
+                payloadJson = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadMedicionTermica(
+                    medicionId = medicionId,
+                    placaFurgon = entidad.placaFurgon,
+                    codigoParihuela = entidad.codigoParihuela,
+                    operador = entidad.operador,
+                    tempPunto1 = entidad.tempPunto1,
+                    tempPunto2 = entidad.tempPunto2,
+                    tempPunto3 = entidad.tempPunto3,
+                    tempPromedio = entidad.tempPromedio
+                ),
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = medicion.fechaHoraRegistro,
                 fechaActualizacion = medicion.fechaHoraRegistro
