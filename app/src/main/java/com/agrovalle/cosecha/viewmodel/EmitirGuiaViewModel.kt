@@ -233,6 +233,7 @@ class EmitirGuiaViewModel(
             tipoConformidad = conformidad.tipoConformidad,
             motivoExcepcion = conformidad.motivoExcepcion,
             firmaResponsable = conformidad.firmaResponsable,
+            firmaBase64 = conformidad.firmaBase64,
             fechaHoraEmision = ahora
         )
         repositorio.guardarGuiaEmitida(guia)
@@ -273,6 +274,11 @@ class EmitirGuiaViewModel(
         } else {
             "CONFORME NORMAL"
         }
+        val estadoFirma = if (!guia.firmaBase64.isNullOrBlank()) {
+            "${guia.firmaResponsable} (firma manuscrita adjunta)"
+        } else {
+            guia.firmaResponsable
+        }
         return buildString {
             appendLine("CONSTANCIA DE DESPACHO INTERNO — AGROVALLE")
             appendLine("Guía Electrónica: ${guia.numeroGuia}")
@@ -281,7 +287,7 @@ class EmitirGuiaViewModel(
             appendLine("Parihuelas cargadas: ${guia.conteoParihuelas}")
             appendLine("Temperatura promedio de pulpa: ${"%.1f".format(guia.temperaturaPromedio)} °C")
             appendLine("Conformidad: $textoConformidad")
-            appendLine("Responsable / Firma: ${guia.firmaResponsable}")
+            appendLine("Responsable / Firma: $estadoFirma")
             append("Emisión: ${formatoFecha.format(guia.fechaHoraEmision)}")
         }
     }

@@ -49,6 +49,8 @@ data class GuiaDespachoEntity(
     val motivoExcepcion: String? = null,
     @ColumnInfo(name = "firma_responsable")
     val firmaResponsable: String,
+    @ColumnInfo(name = "firma_base64")
+    val firmaBase64: String? = null,
     @ColumnInfo(name = "fecha_hora_emision")
     val fechaHoraEmision: Date,
     val sincronizado: Boolean = false

@@ -250,7 +250,38 @@ class AgroValleDatabaseMigrationTest {
     }
 
     @Test
-    fun migrateAll1To8() {
+    fun migrate8To9() {
+        helper.createDatabase(TEST_DB, 8).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO despachos (id, placa_furgon, operador, estado, fecha_inicio, fecha_cierre, sincronizado)
+                VALUES (1, 'FURGON-09', 'Capataz', 'EMITIDO', 1700002000000, 1700003000000, 0)
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                INSERT INTO conformidades_despacho (id, despacho_id, placa_furgon, operador, conteo_parihuelas, temp_promedio, tipo_conformidad, motivo_excepcion, firma_responsable, fecha_hora_conformidad, sincronizado)
+                VALUES (1, 1, 'FURGON-09', 'Capataz', 1, 13.0, 'CONFORME_NORMAL', NULL, 'Responsable', 1700002400000, 0)
+                """.trimIndent()
+            )
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(
+            TEST_DB,
+            9,
+            true,
+            AgroValleDatabase.MIGRATION_8_9
+        )
+        migratedDb.execSQL("UPDATE conformidades_despacho SET firma_base64 = 'ZmlybWE=' WHERE id = 1")
+        migratedDb.query("SELECT firma_base64 FROM conformidades_despacho WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("ZmlybWE=", cursor.getString(0))
+        }
+        migratedDb.close()
+    }
+
+    @Test
+    fun migrateAll1To9() {
         helper.createDatabase(TEST_DB, 1).use { db ->
             db.execSQL(
                 """
@@ -272,7 +303,8 @@ class AgroValleDatabaseMigrationTest {
                 AgroValleDatabase.MIGRATION_4_5,
                 AgroValleDatabase.MIGRATION_5_6,
                 AgroValleDatabase.MIGRATION_6_7,
-                AgroValleDatabase.MIGRATION_7_8
+                AgroValleDatabase.MIGRATION_7_8,
+                AgroValleDatabase.MIGRATION_8_9
             )
             .build()
             .apply {

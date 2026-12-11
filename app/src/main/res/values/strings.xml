@@ -126,4 +126,13 @@
     <string name="reporte_exportar_csv">Exportar CSV (Compartir)</string>
     <string name="reporte_accion_guardar_cierre">Guardar cierre diario</string>
     <string name="reporte_accion_actualizar">Actualizar reporte</string>
+
+    <!-- Firma manuscrita en Canvas y Sesión JWT -->
+    <string name="conformidad_firma_canvas_titulo">Firma manuscrita del responsable</string>
+    <string name="conformidad_limpiar_firma">Limpiar firma</string>
+    <string name="conformidad_firma_pendiente">Dibuje su firma en el recuadro blanco</string>
+    <string name="conformidad_firma_capturada">✓ Firma capturada en lienzo (se adjuntará a conformidad y guía)</string>
+    <string name="login_hint_usuario">Usuario / operador (opcional)</string>
+    <string name="login_hint_token_jwt">Token JWT de sesión (Bearer para sincronización)</string>
+    <string name="login_aviso_sesion_expirada">Sesión expirada (401). Ingrese un token JWT vigente; su cola pendiente se conserva intacta.</string>
 </resources>

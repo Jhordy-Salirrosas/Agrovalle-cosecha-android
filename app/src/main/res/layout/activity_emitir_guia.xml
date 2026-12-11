@@ -152,6 +152,17 @@
                         android:textColor="@color/text_primary"
                         android:textSize="13sp" />
 
+                    <ImageView
+                        android:id="@+id/ivFirmaConstancia"
+                        android:layout_width="match_parent"
+                        android:layout_height="96dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@color/white"
+                        android:contentDescription="@string/conformidad_firma_canvas_titulo"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCompartirConstancia"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"

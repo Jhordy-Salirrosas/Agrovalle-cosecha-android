@@ -160,8 +160,17 @@ class EmitirGuiaActivity : AppCompatActivity() {
             if (estado.constanciaTexto.isNotBlank()) {
                 cardConstanciaDespacho.visibility = View.VISIBLE
                 tvConstanciaDespacho.text = estado.constanciaTexto
+                val firmaBase64 = estado.guiaEmitida?.firmaBase64 ?: estado.conformidad?.firmaBase64
+                val bitmapFirma = com.agrovalle.cosecha.util.FirmaUtil.base64ABitmap(firmaBase64)
+                if (bitmapFirma != null) {
+                    ivFirmaConstancia.setImageBitmap(bitmapFirma)
+                    ivFirmaConstancia.visibility = View.VISIBLE
+                } else {
+                    ivFirmaConstancia.visibility = View.GONE
+                }
             } else {
                 cardConstanciaDespacho.visibility = View.GONE
+                ivFirmaConstancia.visibility = View.GONE
             }
         }
 
