@@ -1,0 +1,307 @@
+{
+  "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e1001",
+  "lastMigration": 32,
+  "name": "AgroValle ERP Sincronizacion (Sprint 3)",
+  "endpointPrefix": "v1",
+  "latency": 120,
+  "port": 3001,
+  "hostname": "0.0.0.0",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e2001",
+      "type": "http",
+      "documentation": "Endpoint principal de sincronizacion de cola offline AgroValle (AGV-013)",
+      "method": "post",
+      "endpoint": "cosecha/sincronizacion",
+      "responses": [
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3001",
+          "body": "{\n  \"estado\": \"OK\",\n  \"mensaje\": \"Registro sincronizado en ERP AgroValle\",\n  \"tipoEntidad\": \"{{header 'X-Tipo-Entidad'}}\",\n  \"versionContrato\": \"{{header 'X-Version-Contrato'}}\",\n  \"idTransaccionErp\": \"ERP-SYNC-{{faker 'string.alphanumeric' 8}}\",\n  \"recibidoEn\": \"{{now 'yyyy-MM-dd\\'T\\'HH:mm:ss\\'Z\\''}}\"\n}",
+          "latency": 150,
+          "statusCode": 200,
+          "label": "200 OK - Sincronizacion exitosa con Bearer",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "^Bearer\\s+.+\\..+\\..+$",
+              "invert": false,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3002",
+          "body": "{\n  \"estado\": \"ERROR\",\n  \"codigo\": \"TOKEN_EXPIRADO\",\n  \"mensaje\": \"Token JWT ausente, invalido o expirado. Inicie sesion nuevamente.\"\n}",
+          "latency": 80,
+          "statusCode": 401,
+          "label": "401 Unauthorized - Sin Bearer o token expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            },
+            {
+              "key": "WWW-Authenticate",
+              "value": "Bearer realm=\"agrovalle-erp\", error=\"invalid_token\""
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "Authorization",
+              "value": "^Bearer\\s+.+\\..+\\..+$",
+              "invert": true,
+              "operator": "regex"
+            }
+          ],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3003",
+          "body": "{\n  \"estado\": \"ERROR\",\n  \"codigo\": \"RATE_LIMIT_EXCEDIDO\",\n  \"mensaje\": \"Demasiadas solicitudes de sincronizacion. Reintente en 30 segundos.\"\n}",
+          "latency": 100,
+          "statusCode": 429,
+          "label": "429 Too Many Requests - Rate limit ERP",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            },
+            {
+              "key": "Retry-After",
+              "value": "30"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "X-Simular-Error",
+              "value": "429",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3004",
+          "body": "{\n  \"estado\": \"ERROR\",\n  \"codigo\": \"ERP_NO_DISPONIBLE\",\n  \"mensaje\": \"Servicio ERP temporalmente en mantenimiento. Reintente con backoff.\"\n}",
+          "latency": 200,
+          "statusCode": 503,
+          "label": "503 Service Unavailable - ERP temporalmente caido",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "X-Simular-Error",
+              "value": "503",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3005",
+          "body": "{\n  \"estado\": \"ERROR\",\n  \"codigo\": \"ERROR_INTERNO_ERP\",\n  \"mensaje\": \"Error interno inesperado al procesar el lote.\"\n}",
+          "latency": 200,
+          "statusCode": 500,
+          "label": "500 Internal Server Error",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "X-Simular-Error",
+              "value": "500",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3006",
+          "body": "{\n  \"estado\": \"ERROR\",\n  \"codigo\": \"CONTRATO_INVALIDO\",\n  \"mensaje\": \"El payload enviado no cumple el contrato v1.0 del ERP AgroValle.\"\n}",
+          "latency": 80,
+          "statusCode": 400,
+          "label": "400 Bad Request - Payload fuera de contrato",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [
+            {
+              "target": "header",
+              "modifier": "X-Simular-Error",
+              "value": "400",
+              "invert": false,
+              "operator": "equals"
+            }
+          ],
+          "rulesOperator": "AND",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    },
+    {
+      "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e2002",
+      "type": "http",
+      "documentation": "Verificacion de disponibilidad del mock ERP",
+      "method": "get",
+      "endpoint": "salud",
+      "responses": [
+        {
+          "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e3010",
+          "body": "{\n  \"servicio\": \"agrovalle-erp-mock\",\n  \"versionContrato\": \"1.0\",\n  \"estado\": \"DISPONIBLE\"\n}",
+          "latency": 20,
+          "statusCode": 200,
+          "label": "200 OK - Servicio disponible",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null
+    }
+  ],
+  "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e2001"
+    },
+    {
+      "type": "route",
+      "uuid": "8c52b3b4-7f1e-4b4e-9d1a-3f6a8c0e2002"
+    }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Access-Control-Allow-Origin",
+      "value": "*"
+    },
+    {
+      "key": "Access-Control-Allow-Methods",
+      "value": "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS"
+    },
+    {
+      "key": "Access-Control-Allow-Headers",
+      "value": "Content-Type, Authorization, Accept, X-Tipo-Entidad, X-Version-Contrato, X-Simular-Error"
+    }
+  ],
+  "proxyReqHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "proxyResHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "data": [],
+  "callbacks": []
+}
