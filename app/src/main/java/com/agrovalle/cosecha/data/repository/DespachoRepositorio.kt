@@ -1,12 +1,16 @@
 package com.agrovalle.cosecha.data.repository
 
+import com.agrovalle.cosecha.data.local.AgroValleDatabase
+import com.agrovalle.cosecha.data.local.dao.DespachoDao
 import com.agrovalle.cosecha.data.local.dao.ParihuelaDao
+import com.agrovalle.cosecha.data.local.entity.DespachoEntity
+import com.agrovalle.cosecha.data.local.entity.DespachoParihuelaEntity
 import com.agrovalle.cosecha.data.local.entity.EstadoParihuela
 import java.util.Date
 
 /**
  * Datos de una parihuela relevantes para la validación de carga al furgón (AGV-010).
- * No es una entidad Room; se proyecta desde la tabla existente de parihuelas.
+ * Se proyecta desde la tabla `parihuelas` de Room.
  */
 data class ParihuelaDespacho(
     val id: Long,
@@ -36,10 +40,6 @@ data class RegistroCargaParihuela(
 
 /**
  * Interfaz de persistencia para el módulo de despacho al furgón (AGV-010 y AGV-018).
- *
- * Se mantiene desacoplada de Room para que, cuando se integre la migración v2
- * de base de datos, pueda reemplazarse por una implementación respaldada por Room
- * sin modificar el ViewModel ni la Activity.
  */
 interface DespachoRepositorio {
     suspend fun obtenerParihuelaPorCodigo(codigo: String): ParihuelaDespacho?
@@ -51,20 +51,26 @@ interface DespachoRepositorio {
 }
 
 /**
- * Implementación temporal de [DespachoRepositorio] para AGV-010 y AGV-018:
- * - Consulta las parihuelas existentes en Room en modo solo lectura vía [ParihuelaDao].
- * - Mantiene en memoria las parihuelas validadas al furgón hasta integrar la migración v2.
+ * Implementación real sobre Room de [DespachoRepositorio] (Sprint 3 - migración v2).
  */
-class DespachoRepositorioLocal(
-    private val parihuelaDao: ParihuelaDao
+class DespachoRepositorioRoom(
+    private val parihuelaDao: ParihuelaDao,
+    private val despachoDao: DespachoDao
 ) : DespachoRepositorio {
 
     override suspend fun obtenerParihuelaPorCodigo(codigo: String): ParihuelaDespacho? {
-        val entidad = parihuelaDao.getByCodigo(codigo.trim()) ?: return null
+        val codigoLimpio = codigo.trim()
+        val entidad = parihuelaDao.getByCodigo(codigoLimpio) ?: return null
+        val estadoReportado = if (entidad.estado == EstadoParihuela.DESPACHADA) {
+            despachoDao.obtenerCargaPorCodigo(codigoLimpio)?.estadoOriginal
+                ?: EstadoParihuela.SELLADA
+        } else {
+            entidad.estado
+        }
         return ParihuelaDespacho(
             id = entidad.id,
             codigo = entidad.codigo,
-            estado = entidad.estado,
+            estado = estadoReportado,
             variedad = entidad.variedad,
             cuartel = entidad.cuartel,
             clp = entidad.clp,
@@ -76,49 +82,100 @@ class DespachoRepositorioLocal(
 
     override suspend fun estaParihuelaCargada(codigo: String): Boolean {
         val codigoLimpio = codigo.trim()
-        return synchronized(cargasEnMemoria) {
-            cargasEnMemoria.any { it.codigoParihuela.equals(codigoLimpio, ignoreCase = true) }
-        }
+        return despachoDao.obtenerCargaPorCodigo(codigoLimpio) != null
     }
 
     override suspend fun registrarCargaParihuela(registro: RegistroCargaParihuela) {
-        synchronized(cargasEnMemoria) {
-            cargasEnMemoria.add(registro)
-        }
+        val placaLimpia = registro.placaFurgon.trim()
+        val parihuela = parihuelaDao.getByCodigo(registro.codigoParihuela.trim())
+            ?: throw IllegalArgumentException(
+                "No existe la parihuela ${registro.codigoParihuela} en Room"
+            )
+
+        val despachoActivo = despachoDao.obtenerDespachoPorPlacaYEstado(placaLimpia)
+        val despachoId = despachoActivo?.id ?: despachoDao.insertarDespacho(
+            DespachoEntity(
+                placaFurgon = placaLimpia,
+                operador = registro.operador.trim(),
+                estado = DespachoEntity.ESTADO_EN_CARGA,
+                fechaInicio = registro.fechaHoraCarga
+            )
+        )
+
+        val carga = DespachoParihuelaEntity(
+            despachoId = despachoId,
+            parihuelaId = parihuela.id,
+            codigoParihuela = parihuela.codigo,
+            variedad = registro.variedad,
+            cuartel = registro.cuartel,
+            conteoJabas = registro.conteoJabas,
+            estadoOriginal = registro.estadoOriginal,
+            fechaHoraCarga = registro.fechaHoraCarga
+        )
+        despachoDao.registrarCargaYMarcarDespachada(carga)
     }
 
     override suspend fun quitarCargaParihuela(codigoParihuela: String, placaFurgon: String): Boolean {
         val codigoLimpio = codigoParihuela.trim()
         val placaLimpia = placaFurgon.trim()
-        return synchronized(cargasEnMemoria) {
-            val indice = cargasEnMemoria.indexOfFirst {
-                it.codigoParihuela.equals(codigoLimpio, ignoreCase = true) &&
-                    (placaLimpia.isEmpty() || it.placaFurgon.equals(placaLimpia, ignoreCase = true))
-            }
-            if (indice >= 0) {
-                cargasEnMemoria.removeAt(indice)
-                true
-            } else {
-                false
-            }
-        }
+        val despachoActivo = despachoDao.obtenerDespachoPorPlacaYEstado(placaLimpia)
+        val despachoId = despachoActivo?.id
+            ?: despachoDao.obtenerCargaPorCodigo(codigoLimpio)?.despachoId
+            ?: return false
+        return despachoDao.quitarCargaYRestaurarSellada(codigoLimpio, despachoId)
     }
 
     override suspend fun obtenerParihuelasCargadas(placaFurgon: String): List<RegistroCargaParihuela> {
         val placaLimpia = placaFurgon.trim()
-        return synchronized(cargasEnMemoria) {
-            cargasEnMemoria.filter { it.placaFurgon.equals(placaLimpia, ignoreCase = true) }
+        val despachoActivo = despachoDao.obtenerDespachoPorPlacaYEstado(placaLimpia)
+        val operador = despachoActivo?.operador.orEmpty()
+        return despachoDao.obtenerCargasActivasPorPlaca(placaLimpia).map { entidad ->
+            RegistroCargaParihuela(
+                codigoParihuela = entidad.codigoParihuela,
+                placaFurgon = placaLimpia,
+                operador = operador,
+                variedad = entidad.variedad,
+                cuartel = entidad.cuartel,
+                conteoJabas = entidad.conteoJabas,
+                estadoOriginal = entidad.estadoOriginal,
+                fechaHoraCarga = entidad.fechaHoraCarga
+            )
         }
     }
 
     override suspend fun limpiarCargasEnCurso(placaFurgon: String) {
-        val placaLimpia = placaFurgon.trim()
-        synchronized(cargasEnMemoria) {
-            cargasEnMemoria.removeAll { it.placaFurgon.equals(placaLimpia, ignoreCase = true) }
-        }
+        despachoDao.limpiarCargasYRestaurarSelladas(placaFurgon.trim())
+    }
+}
+
+/**
+ * Fachada compatible con las Activity existentes que delega directamente en Room
+ * a través del singleton [AgroValleDatabase] (patrón S09 del curso).
+ */
+class DespachoRepositorioLocal(
+    private val parihuelaDao: ParihuelaDao
+) : DespachoRepositorio {
+
+    private fun obtenerRoom(): DespachoRepositorioRoom {
+        val db = AgroValleDatabase.obtenerInstanciaInicializada()
+        return DespachoRepositorioRoom(parihuelaDao, db.despachoDao())
     }
 
-    companion object {
-        private val cargasEnMemoria = mutableListOf<RegistroCargaParihuela>()
-    }
+    override suspend fun obtenerParihuelaPorCodigo(codigo: String): ParihuelaDespacho? =
+        obtenerRoom().obtenerParihuelaPorCodigo(codigo)
+
+    override suspend fun estaParihuelaCargada(codigo: String): Boolean =
+        obtenerRoom().estaParihuelaCargada(codigo)
+
+    override suspend fun registrarCargaParihuela(registro: RegistroCargaParihuela) =
+        obtenerRoom().registrarCargaParihuela(registro)
+
+    override suspend fun quitarCargaParihuela(codigoParihuela: String, placaFurgon: String): Boolean =
+        obtenerRoom().quitarCargaParihuela(codigoParihuela, placaFurgon)
+
+    override suspend fun obtenerParihuelasCargadas(placaFurgon: String): List<RegistroCargaParihuela> =
+        obtenerRoom().obtenerParihuelasCargadas(placaFurgon)
+
+    override suspend fun limpiarCargasEnCurso(placaFurgon: String) =
+        obtenerRoom().limpiarCargasEnCurso(placaFurgon)
 }

@@ -1,0 +1,952 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 7,
+    "identityHash": "1dafbe6ed5020d63c659977e1a2fc5fc",
+    "entities": [
+      {
+        "tableName": "parihuelas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `codigo` TEXT NOT NULL, `estado` TEXT NOT NULL, `variedad` TEXT NOT NULL, `cuartel` TEXT NOT NULL, `clp` TEXT NOT NULL, `cuadrilla` TEXT NOT NULL, `conteo_jabas` INTEGER NOT NULL, `pisos` INTEGER NOT NULL, `hora_inicio` INTEGER, `hora_sellado` INTEGER, `motivo_sellado_anticipado` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codigo",
+            "columnName": "codigo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variedad",
+            "columnName": "variedad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuartel",
+            "columnName": "cuartel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clp",
+            "columnName": "clp",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuadrilla",
+            "columnName": "cuadrilla",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conteoJabas",
+            "columnName": "conteo_jabas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pisos",
+            "columnName": "pisos",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horaInicio",
+            "columnName": "hora_inicio",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "horaSellado",
+            "columnName": "hora_sellado",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "motivoSelladoAnticipado",
+            "columnName": "motivo_sellado_anticipado",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_parihuelas_codigo",
+            "unique": true,
+            "columnNames": [
+              "codigo"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_parihuelas_codigo` ON `${TABLE_NAME}` (`codigo`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "incidencias",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `parihuela_id` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `detalle` TEXT NOT NULL, `fecha_hora` INTEGER NOT NULL, `estado` TEXT NOT NULL, `accion_tomada` TEXT, `hora_revision` INTEGER, `responsable` TEXT, FOREIGN KEY(`parihuela_id`) REFERENCES `parihuelas`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parihuelaId",
+            "columnName": "parihuela_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detalle",
+            "columnName": "detalle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHora",
+            "columnName": "fecha_hora",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accionTomada",
+            "columnName": "accion_tomada",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "horaRevision",
+            "columnName": "hora_revision",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "responsable",
+            "columnName": "responsable",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_incidencias_parihuela_id",
+            "unique": false,
+            "columnNames": [
+              "parihuela_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_incidencias_parihuela_id` ON `${TABLE_NAME}` (`parihuela_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "parihuelas",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parihuela_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "bitacora",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `parihuela_id` INTEGER NOT NULL, `evento` TEXT NOT NULL, `detalle` TEXT NOT NULL, `fecha_hora` INTEGER NOT NULL, FOREIGN KEY(`parihuela_id`) REFERENCES `parihuelas`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parihuelaId",
+            "columnName": "parihuela_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "evento",
+            "columnName": "evento",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detalle",
+            "columnName": "detalle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHora",
+            "columnName": "fecha_hora",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bitacora_parihuela_id",
+            "unique": false,
+            "columnNames": [
+              "parihuela_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bitacora_parihuela_id` ON `${TABLE_NAME}` (`parihuela_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "parihuelas",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parihuela_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pesajes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `parihuela_id` INTEGER NOT NULL, `jornalero` TEXT NOT NULL, `cantidad_jabas` INTEGER NOT NULL, `peso_kg` REAL NOT NULL, `fecha_hora` INTEGER NOT NULL, FOREIGN KEY(`parihuela_id`) REFERENCES `parihuelas`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parihuelaId",
+            "columnName": "parihuela_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jornalero",
+            "columnName": "jornalero",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cantidadJabas",
+            "columnName": "cantidad_jabas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pesoKg",
+            "columnName": "peso_kg",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHora",
+            "columnName": "fecha_hora",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pesajes_parihuela_id",
+            "unique": false,
+            "columnNames": [
+              "parihuela_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pesajes_parihuela_id` ON `${TABLE_NAME}` (`parihuela_id`)"
+          },
+          {
+            "name": "index_pesajes_jornalero",
+            "unique": false,
+            "columnNames": [
+              "jornalero"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pesajes_jornalero` ON `${TABLE_NAME}` (`jornalero`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "parihuelas",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parihuela_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "reasignaciones",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `jornalero` TEXT NOT NULL, `cuartel_origen` TEXT NOT NULL, `cuartel_destino` TEXT NOT NULL, `motivo` TEXT NOT NULL, `hora` INTEGER NOT NULL, `sincronizado` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jornalero",
+            "columnName": "jornalero",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuartelOrigen",
+            "columnName": "cuartel_origen",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuartelDestino",
+            "columnName": "cuartel_destino",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivo",
+            "columnName": "motivo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hora",
+            "columnName": "hora",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizado",
+            "columnName": "sincronizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_reasignaciones_jornalero",
+            "unique": false,
+            "columnNames": [
+              "jornalero"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_reasignaciones_jornalero` ON `${TABLE_NAME}` (`jornalero`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "despachos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `placa_furgon` TEXT NOT NULL, `operador` TEXT NOT NULL, `estado` TEXT NOT NULL, `fecha_inicio` INTEGER NOT NULL, `fecha_cierre` INTEGER, `sincronizado` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "placaFurgon",
+            "columnName": "placa_furgon",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operador",
+            "columnName": "operador",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaInicio",
+            "columnName": "fecha_inicio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaCierre",
+            "columnName": "fecha_cierre",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "sincronizado",
+            "columnName": "sincronizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_despachos_placa_furgon",
+            "unique": false,
+            "columnNames": [
+              "placa_furgon"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_despachos_placa_furgon` ON `${TABLE_NAME}` (`placa_furgon`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "despacho_parihuelas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `despacho_id` INTEGER NOT NULL, `parihuela_id` INTEGER NOT NULL, `codigo_parihuela` TEXT NOT NULL, `variedad` TEXT NOT NULL, `cuartel` TEXT NOT NULL, `conteo_jabas` INTEGER NOT NULL, `estado_original` TEXT NOT NULL, `fecha_hora_carga` INTEGER NOT NULL, FOREIGN KEY(`despacho_id`) REFERENCES `despachos`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`parihuela_id`) REFERENCES `parihuelas`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "despachoId",
+            "columnName": "despacho_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parihuelaId",
+            "columnName": "parihuela_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codigoParihuela",
+            "columnName": "codigo_parihuela",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variedad",
+            "columnName": "variedad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cuartel",
+            "columnName": "cuartel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conteoJabas",
+            "columnName": "conteo_jabas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estadoOriginal",
+            "columnName": "estado_original",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHoraCarga",
+            "columnName": "fecha_hora_carga",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_despacho_parihuelas_despacho_id",
+            "unique": false,
+            "columnNames": [
+              "despacho_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_despacho_parihuelas_despacho_id` ON `${TABLE_NAME}` (`despacho_id`)"
+          },
+          {
+            "name": "index_despacho_parihuelas_parihuela_id",
+            "unique": false,
+            "columnNames": [
+              "parihuela_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_despacho_parihuelas_parihuela_id` ON `${TABLE_NAME}` (`parihuela_id`)"
+          },
+          {
+            "name": "index_despacho_parihuelas_codigo_parihuela",
+            "unique": true,
+            "columnNames": [
+              "codigo_parihuela"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_despacho_parihuelas_codigo_parihuela` ON `${TABLE_NAME}` (`codigo_parihuela`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "despachos",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "despacho_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "parihuelas",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parihuela_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "mediciones_termicas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `despacho_id` INTEGER, `placa_furgon` TEXT NOT NULL, `codigo_parihuela` TEXT NOT NULL, `operador` TEXT NOT NULL, `temp_punto_1` REAL NOT NULL, `temp_punto_2` REAL NOT NULL, `temp_punto_3` REAL NOT NULL, `temp_promedio` REAL NOT NULL, `fecha_hora_registro` INTEGER NOT NULL, `sincronizado` INTEGER NOT NULL, FOREIGN KEY(`despacho_id`) REFERENCES `despachos`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "despachoId",
+            "columnName": "despacho_id",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "placaFurgon",
+            "columnName": "placa_furgon",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "codigoParihuela",
+            "columnName": "codigo_parihuela",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operador",
+            "columnName": "operador",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPunto1",
+            "columnName": "temp_punto_1",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPunto2",
+            "columnName": "temp_punto_2",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPunto3",
+            "columnName": "temp_punto_3",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPromedio",
+            "columnName": "temp_promedio",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHoraRegistro",
+            "columnName": "fecha_hora_registro",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizado",
+            "columnName": "sincronizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_mediciones_termicas_despacho_id",
+            "unique": false,
+            "columnNames": [
+              "despacho_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mediciones_termicas_despacho_id` ON `${TABLE_NAME}` (`despacho_id`)"
+          },
+          {
+            "name": "index_mediciones_termicas_placa_furgon",
+            "unique": false,
+            "columnNames": [
+              "placa_furgon"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_mediciones_termicas_placa_furgon` ON `${TABLE_NAME}` (`placa_furgon`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "despachos",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "despacho_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "conformidades_despacho",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `despacho_id` INTEGER, `placa_furgon` TEXT NOT NULL, `operador` TEXT NOT NULL, `conteo_parihuelas` INTEGER NOT NULL, `temp_promedio` REAL, `tipo_conformidad` TEXT NOT NULL, `motivo_excepcion` TEXT, `firma_responsable` TEXT NOT NULL, `fecha_hora_conformidad` INTEGER NOT NULL, `sincronizado` INTEGER NOT NULL, FOREIGN KEY(`despacho_id`) REFERENCES `despachos`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "despachoId",
+            "columnName": "despacho_id",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "placaFurgon",
+            "columnName": "placa_furgon",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operador",
+            "columnName": "operador",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conteoParihuelas",
+            "columnName": "conteo_parihuelas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPromedio",
+            "columnName": "temp_promedio",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "tipoConformidad",
+            "columnName": "tipo_conformidad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivoExcepcion",
+            "columnName": "motivo_excepcion",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "firmaResponsable",
+            "columnName": "firma_responsable",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHoraConformidad",
+            "columnName": "fecha_hora_conformidad",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizado",
+            "columnName": "sincronizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_conformidades_despacho_despacho_id",
+            "unique": false,
+            "columnNames": [
+              "despacho_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_conformidades_despacho_despacho_id` ON `${TABLE_NAME}` (`despacho_id`)"
+          },
+          {
+            "name": "index_conformidades_despacho_placa_furgon",
+            "unique": false,
+            "columnNames": [
+              "placa_furgon"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_conformidades_despacho_placa_furgon` ON `${TABLE_NAME}` (`placa_furgon`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "despachos",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "despacho_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "guias_despacho",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `despacho_id` INTEGER, `numero_guia` TEXT NOT NULL, `numero_precinto` TEXT NOT NULL, `placa_furgon` TEXT NOT NULL, `operador` TEXT NOT NULL, `conteo_parihuelas` INTEGER NOT NULL, `temp_promedio` REAL NOT NULL, `tipo_conformidad` TEXT NOT NULL, `motivo_excepcion` TEXT, `firma_responsable` TEXT NOT NULL, `fecha_hora_emision` INTEGER NOT NULL, `sincronizado` INTEGER NOT NULL, FOREIGN KEY(`despacho_id`) REFERENCES `despachos`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "despachoId",
+            "columnName": "despacho_id",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "numeroGuia",
+            "columnName": "numero_guia",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "numeroPrecinto",
+            "columnName": "numero_precinto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "placaFurgon",
+            "columnName": "placa_furgon",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "operador",
+            "columnName": "operador",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conteoParihuelas",
+            "columnName": "conteo_parihuelas",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tempPromedio",
+            "columnName": "temp_promedio",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoConformidad",
+            "columnName": "tipo_conformidad",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivoExcepcion",
+            "columnName": "motivo_excepcion",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "firmaResponsable",
+            "columnName": "firma_responsable",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHoraEmision",
+            "columnName": "fecha_hora_emision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sincronizado",
+            "columnName": "sincronizado",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_guias_despacho_despacho_id",
+            "unique": false,
+            "columnNames": [
+              "despacho_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_guias_despacho_despacho_id` ON `${TABLE_NAME}` (`despacho_id`)"
+          },
+          {
+            "name": "index_guias_despacho_placa_furgon",
+            "unique": false,
+            "columnNames": [
+              "placa_furgon"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_guias_despacho_placa_furgon` ON `${TABLE_NAME}` (`placa_furgon`)"
+          },
+          {
+            "name": "index_guias_despacho_numero_guia",
+            "unique": true,
+            "columnNames": [
+              "numero_guia"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_guias_despacho_numero_guia` ON `${TABLE_NAME}` (`numero_guia`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "despachos",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "despacho_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1dafbe6ed5020d63c659977e1a2fc5fc')"
+    ]
+  }
+}
