@@ -71,7 +71,16 @@ class ConformidadDespachoRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_CONFORMIDAD,
                 entidadId = conformidadId,
                 referenciaLegible = "${entidad.placaFurgon} • ${entidad.tipoConformidad}",
-                payloadJson = "{\"conformidadId\":$conformidadId,\"placa\":\"${entidad.placaFurgon}\",\"tipo\":\"${entidad.tipoConformidad}\",\"tieneFirma\":${!entidad.firmaBase64.isNullOrBlank()}}",
+                payloadJson = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadConformidad(
+                    conformidadId = conformidadId,
+                    placaFurgon = entidad.placaFurgon,
+                    operador = entidad.operador,
+                    conteoParihuelas = entidad.conteoParihuelas,
+                    tipoConformidad = entidad.tipoConformidad,
+                    motivoExcepcion = entidad.motivoExcepcion,
+                    firmaResponsable = entidad.firmaResponsable,
+                    tieneFirmaManuscrita = !entidad.firmaBase64.isNullOrBlank()
+                ),
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = registro.fechaHoraConformidad,
                 fechaActualizacion = registro.fechaHoraConformidad

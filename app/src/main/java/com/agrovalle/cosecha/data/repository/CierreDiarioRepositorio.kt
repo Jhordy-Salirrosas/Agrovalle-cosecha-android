@@ -149,7 +149,16 @@ class CierreDiarioRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_CIERRE_DIARIO,
                 entidadId = cierreId,
                 referenciaLegible = "Cierre ${reporte.fechaCierre} • ${reporte.totalJabas} jabas",
-                payloadJson = "{\"cierreId\":$cierreId,\"fecha\":\"${reporte.fechaCierre}\",\"kilos\":${reporte.totalKilosNetos},\"destajo\":${reporte.totalMontoDestajo}}",
+                payloadJson = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadCierreDiario(
+                    cierreId = cierreId,
+                    fechaCierre = reporte.fechaCierre,
+                    fundo = fundo,
+                    jornada = jornada,
+                    totalJabas = reporte.totalJabas,
+                    totalKilosNetos = reporte.totalKilosNetos,
+                    totalParihuelas = reporte.totalParihuelas,
+                    totalMontoDestajo = reporte.totalMontoDestajo
+                ),
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = ahora,
                 fechaActualizacion = ahora

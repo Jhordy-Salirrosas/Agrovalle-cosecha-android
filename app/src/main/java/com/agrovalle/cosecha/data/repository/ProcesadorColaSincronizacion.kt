@@ -39,12 +39,25 @@ class ProcesadorColaSincronizacion(
         var haySesionExpirada = false
 
         for (registro in pendientes) {
-            val respuesta = clienteSincronizacion.enviarRegistro(
-                endpointUrl = endpointUrl,
-                tokenJwt = tokenJwt,
+            val validacion = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.validarPayload(
                 tipoEntidad = registro.tipoEntidad,
                 payloadJson = registro.payloadJson
             )
+            val respuesta = if (validacion is com.agrovalle.cosecha.data.remote.ResultadoValidacionContrato.Invalido) {
+                com.agrovalle.cosecha.data.remote.RespuestaEnvioSincronizacion(
+                    codigoHttp = 0,
+                    exitoso = false,
+                    resultado = LogSincronizacionEntity.RESULTADO_ERROR_CONTRATO,
+                    detalle = validacion.mensajeResumen
+                )
+            } else {
+                clienteSincronizacion.enviarRegistro(
+                    endpointUrl = endpointUrl,
+                    tokenJwt = tokenJwt,
+                    tipoEntidad = registro.tipoEntidad,
+                    payloadJson = registro.payloadJson
+                )
+            }
 
             val nuevoEstado = if (respuesta.exitoso) {
                 subidos++
@@ -88,7 +101,9 @@ class ProcesadorColaSincronizacion(
 
     private fun esErrorRecuperable(codigoHttp: Int, resultado: String): Boolean {
         if (resultado == LogSincronizacionEntity.RESULTADO_ERROR_AUTH) return false
+        if (resultado == LogSincronizacionEntity.RESULTADO_ERROR_CONTRATO) return false
         if (resultado == LogSincronizacionEntity.RESULTADO_ERROR_RED) return true
+        if (resultado == LogSincronizacionEntity.RESULTADO_ERROR_LIMITE) return true
         return codigoHttp == 429 || codigoHttp >= 500 || codigoHttp == 0
     }
 }

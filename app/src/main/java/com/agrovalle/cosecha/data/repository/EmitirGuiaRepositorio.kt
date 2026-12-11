@@ -122,7 +122,17 @@ class EmitirGuiaRepositorioRoom(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_GUIA_DESPACHO,
                 entidadId = guiaId,
                 referenciaLegible = "${entidad.numeroGuia} • Precinto ${entidad.numeroPrecinto}",
-                payloadJson = "{\"guiaId\":$guiaId,\"numeroGuia\":\"${entidad.numeroGuia}\",\"precinto\":\"${entidad.numeroPrecinto}\",\"tieneFirma\":${!entidad.firmaBase64.isNullOrBlank()}}",
+                payloadJson = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadGuiaDespacho(
+                    guiaId = guiaId,
+                    numeroGuia = entidad.numeroGuia,
+                    numeroPrecinto = entidad.numeroPrecinto,
+                    placaFurgon = entidad.placaFurgon,
+                    operador = entidad.operador,
+                    conteoParihuelas = entidad.conteoParihuelas,
+                    tempPromedio = entidad.tempPromedio,
+                    tipoConformidad = entidad.tipoConformidad,
+                    tieneFirmaManuscrita = !entidad.firmaBase64.isNullOrBlank()
+                ),
                 estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
                 fechaCreacion = guia.fechaHoraEmision,
                 fechaActualizacion = guia.fechaHoraEmision

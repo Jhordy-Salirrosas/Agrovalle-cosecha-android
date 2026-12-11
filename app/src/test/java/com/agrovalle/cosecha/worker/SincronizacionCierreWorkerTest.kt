@@ -320,11 +320,66 @@ class SincronizacionCierreWorkerTest {
 
     private fun crearPendiente(tipo: String, entidadId: Long, referencia: String): ColaSincronizacionEntity {
         val ahora = Date()
+        val payloadValido = when (tipo) {
+            ColaSincronizacionEntity.TIPO_DESPACHO ->
+                com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadDespacho(
+                    despachoId = entidadId,
+                    placaFurgon = "FURGON-01",
+                    operador = "Capataz Virú",
+                    estado = "EMITIDO",
+                    conteoParihuelas = 2
+                )
+            ColaSincronizacionEntity.TIPO_MEDICION_TERMICA ->
+                com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadMedicionTermica(
+                    medicionId = entidadId,
+                    placaFurgon = referencia,
+                    codigoParihuela = "PAR-001",
+                    operador = "Capataz Virú",
+                    tempPunto1 = 11.5,
+                    tempPunto2 = 12.0,
+                    tempPunto3 = 12.5,
+                    tempPromedio = 12.0
+                )
+            ColaSincronizacionEntity.TIPO_CONFORMIDAD ->
+                com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadConformidad(
+                    conformidadId = entidadId,
+                    placaFurgon = referencia,
+                    operador = "Capataz Virú",
+                    conteoParihuelas = 2,
+                    tipoConformidad = "CONFORME_NORMAL",
+                    motivoExcepcion = null,
+                    firmaResponsable = "Ing. Paredes",
+                    tieneFirmaManuscrita = true
+                )
+            ColaSincronizacionEntity.TIPO_CIERRE_DIARIO ->
+                com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadCierreDiario(
+                    cierreId = entidadId,
+                    fechaCierre = "2026-12-10",
+                    fundo = "Fundo Principal Virú",
+                    jornada = "Mañana",
+                    totalJabas = 120,
+                    totalKilosNetos = 360.0,
+                    totalParihuelas = 2,
+                    totalMontoDestajo = 540.0
+                )
+            else ->
+                com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadGuiaDespacho(
+                    guiaId = entidadId,
+                    numeroGuia = referencia,
+                    numeroPrecinto = "PREC-$entidadId",
+                    placaFurgon = "FURGON-01",
+                    operador = "Capataz Virú",
+                    conteoParihuelas = 2,
+                    tempPromedio = 12.0,
+                    tipoConformidad = "CONFORME_NORMAL",
+                    tieneFirmaManuscrita = true
+                )
+        }
         return ColaSincronizacionEntity(
             tipoEntidad = tipo,
             entidadId = entidadId,
             referenciaLegible = referencia,
-            payloadJson = "{\"id\":$entidadId}",
+            payloadJson = payloadValido,
             estado = ColaSincronizacionEntity.ESTADO_PENDIENTE,
             intentos = 0,
             ultimoError = null,
