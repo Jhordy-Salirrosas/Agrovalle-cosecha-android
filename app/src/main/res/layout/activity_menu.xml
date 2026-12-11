@@ -292,6 +292,43 @@
                 app:strokeColor="@color/verde_agricola"
                 app:strokeWidth="2dp" />
 
+            <!-- Botón Despacho al Furgón (Sprint 3 - AGV-010) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDespachoFurgon"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginBottom="14dp"
+                android:gravity="center_vertical|start"
+                android:paddingStart="24dp"
+                android:text="@string/despacho_boton_menu"
+                android:textColor="@color/white"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/verde_agricola"
+                app:cornerRadius="16dp"
+                app:icon="@drawable/ic_qr_code"
+                app:iconGravity="textStart"
+                app:iconPadding="16dp"
+                app:iconSize="28dp"
+                app:iconTint="@color/white" />
+
+            <!-- Botón Cierre de Turno y Sincronización (Sprint 3 - AGV-013) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCierreSincronizacion"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginBottom="14dp"
+                android:gravity="center_vertical|start"
+                android:paddingStart="24dp"
+                android:text="@string/sync_boton_menu"
+                android:textColor="@color/verde_agricola"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="16dp"
+                app:strokeColor="@color/verde_agricola"
+                app:strokeWidth="2dp" />
+
         </LinearLayout>
     </ScrollView>
 
