@@ -173,6 +173,13 @@ class CierreSincronizacionViewModel(
         return resumen
     }
 
+    /**
+     * Actualiza el estado visible desde los eventos reales de [androidx.work.WorkInfo].
+     */
+    fun notificarEstadoWorker(estado: EstadoProcesoSincronizacion, mensaje: String) {
+        actualizarEstadoProceso(estado, mensaje)
+    }
+
     private fun actualizarEstadoProceso(
         estado: EstadoProcesoSincronizacion,
         mensaje: String
