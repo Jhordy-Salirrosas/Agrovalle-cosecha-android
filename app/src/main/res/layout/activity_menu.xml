@@ -329,6 +329,23 @@
                 app:strokeColor="@color/verde_agricola"
                 app:strokeWidth="2dp" />
 
+            <!-- Botón Reporte de Cierre Diario y CSV (Sprint 3 - AGV-014) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReporteCierreDiario"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginBottom="14dp"
+                android:gravity="center_vertical|start"
+                android:paddingStart="24dp"
+                android:text="@string/reporte_cierre_boton_menu"
+                android:textColor="@color/verde_agricola"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="16dp"
+                app:strokeColor="@color/verde_agricola"
+                app:strokeWidth="2dp" />
+
         </LinearLayout>
     </ScrollView>
 

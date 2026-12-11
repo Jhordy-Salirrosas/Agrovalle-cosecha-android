@@ -47,6 +47,7 @@ class ConfirmarDespachoDialogFragment : DialogFragment() {
         const val ACCION_FINALIZAR = "ACCION_FINALIZAR"
         const val ACCION_QUITAR_PARIHUELA = "ACCION_QUITAR_PARIHUELA"
         const val ACCION_REGISTRAR_CONFORMIDAD = "ACCION_REGISTRAR_CONFORMIDAD"
+        const val ACCION_GUARDAR_CIERRE_DIARIO = "ACCION_GUARDAR_CIERRE_DIARIO"
 
         private const val ARG_TITULO = "arg_titulo"
         private const val ARG_MENSAJE = "arg_mensaje"

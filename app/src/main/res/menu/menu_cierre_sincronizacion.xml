@@ -7,4 +7,9 @@
         android:title="@string/sync_accion_actualizar"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/accion_reporte_cierre"
+        android:title="@string/reporte_cierre_titulo"
+        app:showAsAction="never" />
+
 </menu>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/accion_actualizar_reporte"
+        android:title="@string/reporte_accion_actualizar"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/accion_guardar_cierre"
+        android:title="@string/reporte_accion_guardar_cierre"
+        app:showAsAction="never" />
+
+</menu>
