@@ -128,8 +128,23 @@ abstract class AgroValleDatabase : RoomDatabase() {
         )
     }
 
-    fun crearSincronizacionRepositorio(): SincronizacionRepositorioRoom {
+    fun crearSincronizacionRepositorio(
+        clienteSincronizacion: com.agrovalle.cosecha.data.remote.ClienteSincronizacion =
+            com.agrovalle.cosecha.data.remote.ClienteSincronizacionHttp(),
+        endpointUrl: String = com.agrovalle.cosecha.data.remote.ConfiguracionSincronizacion.ENDPOINT_POR_DEFECTO,
+        tokenJwt: String? = null
+    ): SincronizacionRepositorioRoom {
         return SincronizacionRepositorioRoom(
+            sincronizacionDao = sincronizacionDao(),
+            clienteSincronizacion = clienteSincronizacion,
+            endpointUrl = endpointUrl,
+            tokenJwt = tokenJwt
+        )
+    }
+
+    fun crearCierreDiarioRepositorio(): com.agrovalle.cosecha.data.repository.CierreDiarioRepositorioRoom {
+        return com.agrovalle.cosecha.data.repository.CierreDiarioRepositorioRoom(
+            cierreDiarioDao = cierreDiarioDao(),
             sincronizacionDao = sincronizacionDao()
         )
     }

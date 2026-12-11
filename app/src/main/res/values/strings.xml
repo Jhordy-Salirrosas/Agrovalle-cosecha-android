@@ -115,4 +115,15 @@
     <string name="sync_boton_sincronizar_ahora">Sincronizar ahora</string>
     <string name="sync_boton_reintentar_fallidos">Reintentar fallidos</string>
     <string name="sync_accion_actualizar">Actualizar conteos</string>
+
+    <!-- Reporte de Cierre Diario y CSV (AGV-014) -->
+    <string name="reporte_cierre_titulo">Reporte de Cierre Diario</string>
+    <string name="reporte_cierre_boton_menu">Reporte de Cierre Diario y CSV (AGV-014)</string>
+    <string name="reporte_sin_variedades">Sin resumen por variedad/cuartel para hoy.</string>
+    <string name="reporte_hint_tarifa_kg">Tarifa de destajo por kg</string>
+    <string name="reporte_cargando">Consultando pesajes del día...</string>
+    <string name="reporte_lista_vacia">No hay pesajes registrados para calcular destajo hoy.</string>
+    <string name="reporte_exportar_csv">Exportar CSV (Compartir)</string>
+    <string name="reporte_accion_guardar_cierre">Guardar cierre diario</string>
+    <string name="reporte_accion_actualizar">Actualizar reporte</string>
 </resources>

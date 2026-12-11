@@ -107,6 +107,20 @@ class MenuActivity : AppCompatActivity() {
             startActivity(intentSync)
         }
 
+        // Sprint 3: Reporte de Cierre Diario y CSV (AGV-014) con Intent explícito newIntent()
+        binding.btnReporteCierreDiario.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val jornadaActiva = SesionTurno.jornada.value ?: SesionTurno.JORNADA_MANANA_TXT
+            val fundoActivo = SesionTurno.fundo.value ?: "Fundo Principal Virú"
+            val intentReporte = ReporteCierreDiarioActivity.newIntent(
+                context = this,
+                operador = rolActivo,
+                jornada = jornadaActiva,
+                fundo = fundoActivo
+            )
+            startActivity(intentReporte)
+        }
+
         // Cerrar turno -> vuelve a Login limpiando la pila
         binding.btnCerrarTurno.setOnClickListener {
             SesionTurno.cerrar()
