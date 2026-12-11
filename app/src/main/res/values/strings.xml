@@ -55,4 +55,64 @@
     <string name="peso_neto">PESO NETO</string>
     <string name="acumulado_diario">ACUMULADO DIARIO</string>
     <string name="tara_defecto_warning">Pesaje registrado con tara por defecto (0.375 kg). Se recomienda calibrar.</string>
+
+    <!-- Despacho al Furgón (AGV-010) -->
+    <string name="despacho_titulo">Despacho al Furgón</string>
+    <string name="despacho_boton_menu">Despacho al Furgón (AGV-010)</string>
+    <string name="despacho_escanear_parihuela">Escanear QR de Parihuela</string>
+    <string name="despacho_instruccion_visor">Apunte la cámara al QR de la parihuela sellada</string>
+    <string name="despacho_estado_listo">Listo para validar carga al furgón</string>
+    <string name="despacho_esperando_escaneo">Esperando escaneo de parihuela...</string>
+    <string name="despacho_detalle_inicial">Solo se aceptan parihuelas en estado SELLADA o SELLADA_ANTICIPADA.</string>
+    <string name="despacho_accion_reiniciar">Reiniciar conteo</string>
+    <string name="despacho_accion_finalizar">Finalizar despacho</string>
+    <string name="despacho_accion_quitar">Quitar</string>
+    <string name="despacho_lista_titulo">Parihuelas cargadas en el furgón</string>
+    <string name="despacho_lista_vacia">Aún no hay parihuelas cargadas en este furgón.</string>
+    <string name="despacho_accion_termico">Control térmico (3 puntos)</string>
+
+    <!-- Control Térmico de Pulpa (AGV-011) -->
+    <string name="termico_titulo">Control Térmico de Pulpa</string>
+    <string name="termico_rango_info">Rango válido del termómetro: -5.0 °C a 45.0 °C</string>
+    <string name="termico_hint_parihuela">Código de parihuela o referencia (opcional)</string>
+    <string name="termico_punto_1">Punto 1 — Zona delantera</string>
+    <string name="termico_punto_2">Punto 2 — Zona central</string>
+    <string name="termico_punto_3">Punto 3 — Zona trasera</string>
+    <string name="termico_promedio_pendiente">Promedio de pulpa: pendiente (faltan puntos)</string>
+    <string name="termico_estado_pendiente">Complete los 3 puntos de temperatura para poder avanzar.</string>
+    <string name="termico_guardar_y_avanzar">Registrar 3 puntos y avanzar</string>
+    <string name="termico_accion_limpiar">Limpiar lecturas</string>
+
+    <!-- Conformidad del Despacho (AGV-012) -->
+    <string name="conformidad_titulo">Conformidad del Despacho</string>
+    <string name="despacho_accion_conformidad">Conformidad del despacho</string>
+    <string name="conformidad_seleccione_tipo">Seleccione el resultado de conformidad:</string>
+    <string name="conformidad_opcion_normal">Conforme normal (todo calza)</string>
+    <string name="conformidad_opcion_excepcion">Conformidad por excepción (requiere motivo)</string>
+    <string name="conformidad_hint_motivo">Motivo obligatorio de la excepción</string>
+    <string name="conformidad_hint_firma">Nombre / firma del responsable</string>
+    <string name="conformidad_estado_inicial">Revise los datos y presione Registrar conformidad para confirmar.</string>
+    <string name="conformidad_registrar">Registrar conformidad</string>
+
+    <!-- Emitir Guía Electrónica con Precinto (AGV-017) -->
+    <string name="guia_titulo">Emitir Guía Electrónica</string>
+    <string name="despacho_accion_emitir_guia">Emitir guía con precinto</string>
+    <string name="guia_resumen_requisitos">Requisitos previos del despacho</string>
+    <string name="guia_hint_precinto">Número de precinto del furgón</string>
+    <string name="guia_estado_inicial">Ingrese el número de precinto y presione Emitir guía.</string>
+    <string name="guia_emitir_boton">Emitir guía electrónica</string>
+    <string name="guia_constancia_titulo">Constancia de Despacho Interno</string>
+    <string name="guia_compartir_constancia">Compartir constancia</string>
+
+    <!-- Cierre de Turno y Sincronización (AGV-013) -->
+    <string name="sync_titulo">Cierre de Turno y Sincronización</string>
+    <string name="sync_boton_menu">Sincronización de Cierre (AGV-013)</string>
+    <string name="sync_label_pendientes">Pendientes</string>
+    <string name="sync_label_subidos">Subidos</string>
+    <string name="sync_label_fallidos">Fallidos</string>
+    <string name="sync_estado_inicial">Listo para sincronizar los registros del turno.</string>
+    <string name="sync_lista_vacia">No hay registros en cola de sincronización.</string>
+    <string name="sync_boton_sincronizar_ahora">Sincronizar ahora</string>
+    <string name="sync_boton_reintentar_fallidos">Reintentar fallidos</string>
+    <string name="sync_accion_actualizar">Actualizar conteos</string>
 </resources>

@@ -83,6 +83,30 @@ class MenuActivity : AppCompatActivity() {
             startActivity(Intent(this, ReclamosPesoActivity::class.java))
         }
 
+        // Sprint 3: Despacho al Furgón (AGV-010) con Intent explícito newIntent()
+        binding.btnDespachoFurgon.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val intentDespacho = DespachoActivity.newIntent(
+                context = this,
+                operador = rolActivo
+            )
+            startActivity(intentDespacho)
+        }
+
+        // Sprint 3: Cierre de Turno y Sincronización (AGV-013) con Intent explícito newIntent()
+        binding.btnCierreSincronizacion.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val jornadaActiva = SesionTurno.jornada.value ?: SesionTurno.JORNADA_MANANA_TXT
+            val fundoActivo = SesionTurno.fundo.value ?: "Fundo Principal Virú"
+            val intentSync = CierreSincronizacionActivity.newIntent(
+                context = this,
+                operador = rolActivo,
+                jornada = jornadaActiva,
+                fundo = fundoActivo
+            )
+            startActivity(intentSync)
+        }
+
         // Cerrar turno -> vuelve a Login limpiando la pila
         binding.btnCerrarTurno.setOnClickListener {
             SesionTurno.cerrar()

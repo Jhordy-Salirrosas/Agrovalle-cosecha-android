@@ -101,6 +101,34 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- 15. Despacho al Furgón - Validación de Parihuelas (AGV-010 - Sprint 3) -->
+        <activity
+            android:name=".view.DespachoActivity"
+            android:exported="false" />
+
+        <!-- 16. Control Térmico de Pulpa en 3 Puntos (AGV-011 - Sprint 3) -->
+        <activity
+            android:name=".view.ControlTermicoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 17. Conformidad del Despacho Normal / Por Excepción (AGV-012 - Sprint 3) -->
+        <activity
+            android:name=".view.ConformidadDespachoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 18. Emitir Guía Electrónica con Precinto (AGV-017 - Sprint 3) -->
+        <activity
+            android:name=".view.EmitirGuiaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 19. Cierre de Turno y Sincronización (AGV-013 - Sprint 3) -->
+        <activity
+            android:name=".view.CierreSincronizacionActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
