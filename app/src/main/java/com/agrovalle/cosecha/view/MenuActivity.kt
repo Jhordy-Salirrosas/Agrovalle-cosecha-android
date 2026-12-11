@@ -121,9 +121,10 @@ class MenuActivity : AppCompatActivity() {
             startActivity(intentReporte)
         }
 
-        // Cerrar turno -> vuelve a Login limpiando la pila
+        // Cerrar turno -> limpia token JWT (sin perder cola en Room) y vuelve a Login
         binding.btnCerrarTurno.setOnClickListener {
             SesionTurno.cerrar()
+            com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(this).limpiarToken()
             val intent = Intent(this, LoginActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
             }

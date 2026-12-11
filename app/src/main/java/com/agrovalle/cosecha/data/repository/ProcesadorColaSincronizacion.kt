@@ -13,7 +13,8 @@ data class ResultadoLoteSincronizacion(
     val procesados: Int,
     val subidos: Int,
     val fallidos: Int,
-    val requiereReintento: Boolean
+    val requiereReintento: Boolean,
+    val sesionExpirada: Boolean = false
 )
 
 /**
@@ -35,6 +36,7 @@ class ProcesadorColaSincronizacion(
         var subidos = 0
         var fallidos = 0
         var hayFalloRecuperable = false
+        var haySesionExpirada = false
 
         for (registro in pendientes) {
             val respuesta = clienteSincronizacion.enviarRegistro(
@@ -49,7 +51,9 @@ class ProcesadorColaSincronizacion(
                 ColaSincronizacionEntity.ESTADO_SUBIDO
             } else {
                 fallidos++
-                if (esErrorRecuperable(respuesta.codigoHttp, respuesta.resultado)) {
+                if (respuesta.codigoHttp == 401) {
+                    haySesionExpirada = true
+                } else if (esErrorRecuperable(respuesta.codigoHttp, respuesta.resultado)) {
                     hayFalloRecuperable = true
                 }
                 ColaSincronizacionEntity.ESTADO_FALLIDO
@@ -77,7 +81,8 @@ class ProcesadorColaSincronizacion(
             procesados = pendientes.size,
             subidos = subidos,
             fallidos = fallidos,
-            requiereReintento = hayFalloRecuperable
+            requiereReintento = hayFalloRecuperable && !haySesionExpirada,
+            sesionExpirada = haySesionExpirada
         )
     }
 

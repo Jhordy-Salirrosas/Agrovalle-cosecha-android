@@ -38,6 +38,7 @@ class SincronizacionCierreWorkerTest {
 
     private lateinit var contexto: Context
     private lateinit var baseDatos: AgroValleDatabase
+    private lateinit var almacenTokenPrueba: AlmacenTokenMemoriaPrueba
 
     @Before
     fun setUp() {
@@ -45,13 +46,16 @@ class SincronizacionCierreWorkerTest {
         baseDatos = Room.inMemoryDatabaseBuilder(contexto, AgroValleDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+        almacenTokenPrueba = AlmacenTokenMemoriaPrueba()
         SincronizacionCierreWorker.proveedorBaseDatos = { baseDatos }
+        SincronizacionCierreWorker.proveedorAlmacenToken = { almacenTokenPrueba }
     }
 
     @After
     fun tearDown() {
         SincronizacionCierreWorker.proveedorBaseDatos = null
         SincronizacionCierreWorker.proveedorCliente = null
+        SincronizacionCierreWorker.proveedorAlmacenToken = null
         baseDatos.close()
     }
 
@@ -60,8 +64,15 @@ class SincronizacionCierreWorkerTest {
         val dao = baseDatos.sincronizacionDao()
         val id1 = dao.encolarRegistro(crearPendiente("GUIA_DESPACHO", 1L, "GR-AV-0001"))
         val id2 = dao.encolarRegistro(crearPendiente("CONFORMIDAD", 2L, "FURGON-01"))
+        val tokenVigente = com.agrovalle.cosecha.util.JwtUtil.construirJwtDePrueba(
+            usuario = "capataz.viru",
+            rol = "Capataz",
+            expiraEnEpochSegundos = (System.currentTimeMillis() / 1000L) + 3600L
+        )
+        almacenTokenPrueba.guardarToken(tokenVigente, "capataz.viru")
 
         val endpointsRecibidos = mutableListOf<String>()
+        val tokensRecibidos = mutableListOf<String?>()
         SincronizacionCierreWorker.proveedorCliente = {
             object : ClienteSincronizacion {
                 override suspend fun enviarRegistro(
@@ -71,6 +82,7 @@ class SincronizacionCierreWorkerTest {
                     payloadJson: String
                 ): RespuestaEnvioSincronizacion {
                     endpointsRecibidos.add(endpointUrl)
+                    tokensRecibidos.add(tokenJwt)
                     return RespuestaEnvioSincronizacion(
                         codigoHttp = 200,
                         exitoso = true,
@@ -98,6 +110,7 @@ class SincronizacionCierreWorkerTest {
         assertEquals(2, dao.contarPorEstado(ColaSincronizacionEntity.ESTADO_SUBIDO))
         assertEquals(0, dao.contarPorEstado(ColaSincronizacionEntity.ESTADO_PENDIENTE))
         assertEquals(listOf("https://endpoint.pruebas.local/sync", "https://endpoint.pruebas.local/sync"), endpointsRecibidos)
+        assertEquals(listOf(tokenVigente, tokenVigente), tokensRecibidos)
 
         val logs1 = dao.obtenerLogsPorCola(id1)
         val logs2 = dao.obtenerLogsPorCola(id2)
@@ -178,9 +191,15 @@ class SincronizacionCierreWorkerTest {
     }
 
     @Test
-    fun doWork_errorAuth401RetornaFailureSinRetry() = runBlocking {
+    fun doWork_errorAuth401LimpiaTokenMarcaSesionExpiradaYConservaLaCola() = runBlocking {
         val dao = baseDatos.sincronizacionDao()
         val id = dao.encolarRegistro(crearPendiente("CIERRE_DIARIO", 30L, "Cierre 2026-12-10"))
+        val tokenVigente = com.agrovalle.cosecha.util.JwtUtil.construirJwtDePrueba(
+            usuario = "capataz.viru",
+            rol = "Capataz",
+            expiraEnEpochSegundos = (System.currentTimeMillis() / 1000L) + 3600L
+        )
+        almacenTokenPrueba.guardarToken(tokenVigente, "capataz.viru")
 
         SincronizacionCierreWorker.proveedorCliente = {
             object : ClienteSincronizacion {
@@ -205,10 +224,54 @@ class SincronizacionCierreWorkerTest {
         val resultado = worker.doWork()
 
         assertTrue(resultado is ListenableWorker.Result.Failure)
+        val salida = (resultado as ListenableWorker.Result.Failure).outputData
+        assertTrue(salida.getBoolean(SincronizacionCierreWorker.CLAVE_SALIDA_SESION_EXPIRADA, false))
+        assertNull(almacenTokenPrueba.obtenerToken())
+        // La cola NO se pierde tras 401
+        assertEquals(1, dao.obtenerTodos().size)
+        assertEquals(1, dao.contarPorEstado(ColaSincronizacionEntity.ESTADO_FALLIDO))
+
         val logs = dao.obtenerLogsPorCola(id)
         assertEquals(1, logs.size)
         assertEquals(401, logs[0].codigoHttp)
         assertEquals(LogSincronizacionEntity.RESULTADO_ERROR_AUTH, logs[0].resultado)
+    }
+
+    @Test
+    fun doWork_tokenLocalmenteExpiradoLimpiaTokenYConservaColaSinLlamarHttp() = runBlocking {
+        val dao = baseDatos.sincronizacionDao()
+        dao.encolarRegistro(crearPendiente("GUIA_DESPACHO", 31L, "GR-AV-0031"))
+        val tokenExpirado = com.agrovalle.cosecha.util.JwtUtil.construirJwtDePrueba(
+            usuario = "capataz.viru",
+            rol = "Capataz",
+            expiraEnEpochSegundos = (System.currentTimeMillis() / 1000L) - 120L
+        )
+        almacenTokenPrueba.guardarToken(tokenExpirado, "capataz.viru")
+
+        var invocacionesHttp = 0
+        SincronizacionCierreWorker.proveedorCliente = {
+            object : ClienteSincronizacion {
+                override suspend fun enviarRegistro(
+                    endpointUrl: String,
+                    tokenJwt: String?,
+                    tipoEntidad: String,
+                    payloadJson: String
+                ): RespuestaEnvioSincronizacion {
+                    invocacionesHttp++
+                    return RespuestaEnvioSincronizacion(200, true, ClienteSincronizacionHttp.RESULTADO_EXITO, "OK")
+                }
+            }
+        }
+
+        val worker = TestListenableWorkerBuilder<SincronizacionCierreWorker>(contexto).build()
+        val resultado = worker.doWork()
+
+        assertTrue(resultado is ListenableWorker.Result.Failure)
+        val salida = (resultado as ListenableWorker.Result.Failure).outputData
+        assertTrue(salida.getBoolean(SincronizacionCierreWorker.CLAVE_SALIDA_SESION_EXPIRADA, false))
+        assertEquals(0, invocacionesHttp)
+        assertNull(almacenTokenPrueba.obtenerToken())
+        assertEquals(1, dao.contarPorEstado(ColaSincronizacionEntity.ESTADO_PENDIENTE))
     }
 
     @Test
@@ -268,5 +331,37 @@ class SincronizacionCierreWorkerTest {
             fechaCreacion = ahora,
             fechaActualizacion = ahora
         )
+    }
+
+    private class AlmacenTokenMemoriaPrueba : com.agrovalle.cosecha.data.local.AlmacenTokenJwt {
+        private var token: String? = null
+        private var usuario: String? = null
+        private var expMs: Long = 0L
+
+        override fun guardarToken(tokenJwt: String, usuario: String, expiraEnMs: Long?) {
+            this.token = tokenJwt.trim()
+            this.usuario = usuario.trim().ifBlank { com.agrovalle.cosecha.util.JwtUtil.extraerUsuario(tokenJwt) }
+            this.expMs = expiraEnMs ?: com.agrovalle.cosecha.util.JwtUtil.extraerExpiracionMs(tokenJwt) ?: 0L
+        }
+
+        override fun obtenerToken(): String? = token
+
+        override fun obtenerUsuario(): String? = usuario
+
+        override fun estaExpirado(ahoraMs: Long): Boolean {
+            val actual = token ?: return true
+            if (expMs > 0L) return ahoraMs >= expMs
+            return com.agrovalle.cosecha.util.JwtUtil.estaExpirado(actual, ahoraMs)
+        }
+
+        override fun tieneSesionActiva(ahoraMs: Long): Boolean {
+            val actual = token ?: return false
+            return com.agrovalle.cosecha.util.JwtUtil.esFormatoJwtValido(actual) && !estaExpirado(ahoraMs)
+        }
+
+        override fun limpiarToken() {
+            token = null
+            expMs = 0L
+        }
     }
 }

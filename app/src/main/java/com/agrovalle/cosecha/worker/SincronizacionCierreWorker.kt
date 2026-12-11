@@ -36,16 +36,32 @@ class SincronizacionCierreWorker(
         val baseDatos = proveedorBaseDatos?.invoke(applicationContext)
             ?: AgroValleDatabase.getInstance(applicationContext)
         val cliente = proveedorCliente?.invoke() ?: ClienteSincronizacionHttp()
+        val almacenToken = proveedorAlmacenToken?.invoke(applicationContext)
+            ?: com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(applicationContext)
 
         val endpointUrl = inputData.getString(CLAVE_ENDPOINT_URL)
             ?.trim()
             .orEmpty()
             .ifBlank { ConfiguracionSincronizacion.obtenerEndpoint(applicationContext) }
-        val tokenJwt = ConfiguracionSincronizacion.obtenerTokenSesion(applicationContext)
+        val tokenJwt = almacenToken.obtenerToken()
         val reintentarFallidos = inputData.getBoolean(CLAVE_REINTENTAR_FALLIDOS, false)
 
         val sincronizacionDao = baseDatos.sincronizacionDao()
         val ahora = Date()
+
+        // Si existe un token guardado pero ya expiró según su claim `exp`, limpia el token
+        // y notifica sesión expirada (401) conservando intacta toda la cola en Room.
+        if (tokenJwt != null && almacenToken.estaExpirado(ahora.time)) {
+            almacenToken.limpiarToken()
+            return Result.failure(
+                workDataOf(
+                    CLAVE_SALIDA_PROCESADOS to 0,
+                    CLAVE_SALIDA_SUBIDOS to 0,
+                    CLAVE_SALIDA_FALLIDOS to 0,
+                    CLAVE_SALIDA_SESION_EXPIRADA to true
+                )
+            )
+        }
 
         // En reintento manual o reintento automático de backoff, reactiva registros FALLIDO
         if (reintentarFallidos || runAttemptCount > 0) {
@@ -59,13 +75,20 @@ class SincronizacionCierreWorker(
             ahora = ahora
         )
 
+        if (resultado.sesionExpirada) {
+            // Al recibir HTTP 401 se invalida el token local, pero la cola NO se borra.
+            almacenToken.limpiarToken()
+        }
+
         val datosSalida = workDataOf(
             CLAVE_SALIDA_PROCESADOS to resultado.procesados,
             CLAVE_SALIDA_SUBIDOS to resultado.subidos,
-            CLAVE_SALIDA_FALLIDOS to resultado.fallidos
+            CLAVE_SALIDA_FALLIDOS to resultado.fallidos,
+            CLAVE_SALIDA_SESION_EXPIRADA to resultado.sesionExpirada
         )
 
         return when {
+            resultado.sesionExpirada -> Result.failure(datosSalida)
             resultado.fallidos == 0 -> Result.success(datosSalida)
             resultado.requiereReintento && runAttemptCount < MAX_REINTENTOS -> Result.retry()
             else -> Result.failure(datosSalida)
@@ -80,6 +103,7 @@ class SincronizacionCierreWorker(
         const val CLAVE_SALIDA_PROCESADOS = "salida_procesados"
         const val CLAVE_SALIDA_SUBIDOS = "salida_subidos"
         const val CLAVE_SALIDA_FALLIDOS = "salida_fallidos"
+        const val CLAVE_SALIDA_SESION_EXPIRADA = "salida_sesion_expirada"
 
         const val MAX_REINTENTOS = 3
         const val BACKOFF_INICIAL_SEGUNDOS = 30L
@@ -89,6 +113,9 @@ class SincronizacionCierreWorker(
 
         @Volatile
         var proveedorCliente: (() -> ClienteSincronizacion)? = null
+
+        @Volatile
+        var proveedorAlmacenToken: ((Context) -> com.agrovalle.cosecha.data.local.AlmacenTokenJwt)? = null
 
         fun crearRestriccionesRed(): Constraints {
             return Constraints.Builder()

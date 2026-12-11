@@ -95,6 +95,9 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
+    // Almacenamiento cifrado de token JWT (Sprint 3)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
     // ------------------------------------------------------------------
     // Tests unitarios (app/src/test) -> se ejecutan en la JVM local
     // ------------------------------------------------------------------

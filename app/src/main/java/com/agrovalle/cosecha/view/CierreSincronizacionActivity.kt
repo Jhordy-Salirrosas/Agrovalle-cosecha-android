@@ -155,9 +155,25 @@ class CierreSincronizacionActivity : AppCompatActivity() {
                         )
                     }
                     WorkInfo.State.SUCCEEDED,
-                    WorkInfo.State.FAILED,
                     WorkInfo.State.CANCELLED -> {
                         cierreSincronizacionViewModel.cargarResumen()
+                    }
+                    WorkInfo.State.FAILED -> {
+                        val sesionExpirada = trabajo.outputData.getBoolean(
+                            SincronizacionCierreWorker.CLAVE_SALIDA_SESION_EXPIRADA,
+                            false
+                        )
+                        cierreSincronizacionViewModel.cargarResumen()
+                        if (sesionExpirada) {
+                            FeedbackUtil.ejecutarFeedbackConfirmacion(this, esAlerta = true)
+                            android.widget.Toast.makeText(
+                                this,
+                                getString(R.string.login_aviso_sesion_expirada),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                            startActivity(LoginActivity.newIntentSesionExpirada(this))
+                            finish()
+                        }
                     }
                     else -> Unit
                 }

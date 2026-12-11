@@ -31,9 +31,24 @@ class LoginActivity : AppCompatActivity() {
      */
     private var ignorarSeleccionInicial = true
 
+    private var sesionExpiradaPor401: Boolean = false
+
     companion object {
         const val ROL_CAPATAZ = SesionTurno.ROL_CAPATAZ
         const val ROL_ASISTENTE = SesionTurno.ROL_ASISTENTE
+        const val EXTRA_SESION_EXPIRADA = "com.agrovalle.cosecha.EXTRA_SESION_EXPIRADA"
+        const val EXTRA_MENSAJE_EXPIRACION = "com.agrovalle.cosecha.EXTRA_MENSAJE_EXPIRACION"
+
+        fun newIntentSesionExpirada(
+            context: android.content.Context,
+            mensaje: String = "Sesión expirada (401). Ingrese un token JWT vigente; la cola pendiente no se perdió."
+        ): Intent {
+            return Intent(context, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                putExtra(EXTRA_SESION_EXPIRADA, true)
+                putExtra(EXTRA_MENSAJE_EXPIRACION, mensaje)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,9 +56,22 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        configurarAvisoExpiracion()
         configurarSpinners()
         configurarBotonIniciar()
         restaurarSeleccion()
+    }
+
+    private fun configurarAvisoExpiracion() {
+        sesionExpiradaPor401 = intent.getBooleanExtra(EXTRA_SESION_EXPIRADA, false)
+        if (sesionExpiradaPor401) {
+            val mensaje = intent.getStringExtra(EXTRA_MENSAJE_EXPIRACION)
+                ?: getString(com.agrovalle.cosecha.R.string.login_aviso_sesion_expirada)
+            binding.cardAvisoSesionExpirada.visibility = View.VISIBLE
+            binding.tvAvisoSesionExpirada.text = mensaje
+        } else {
+            binding.cardAvisoSesionExpirada.visibility = View.GONE
+        }
     }
 
     private fun configurarSpinners() {
@@ -86,6 +114,12 @@ class LoginActivity : AppCompatActivity() {
         binding.spnRol.setSelection(viewModel.posicionRol)
         binding.spnJornada.setSelection(viewModel.posicionJornada)
         binding.spnFundo.setSelection(viewModel.posicionFundo)
+        if (viewModel.usuarioSesion.isNotBlank()) {
+            binding.etUsuarioSesion.setText(viewModel.usuarioSesion)
+        }
+        if (viewModel.tokenJwtIngresado.isNotBlank()) {
+            binding.etTokenJwt.setText(viewModel.tokenJwtIngresado)
+        }
 
         // A partir de aqui el usuario ya manda: los cambios cuentan.
         ignorarSeleccionInicial = false
@@ -93,9 +127,24 @@ class LoginActivity : AppCompatActivity() {
 
     private fun configurarBotonIniciar() {
         binding.btnIniciarTurno.setOnClickListener {
-            // Guarda el turno en SesionTurno (estado compartido de la app)
-            // y vuelca las posiciones actuales al SavedStateHandle.
             sincronizarPosiciones()
+            val usuario = binding.etUsuarioSesion.text?.toString().orEmpty()
+            val tokenJwt = binding.etTokenJwt.text?.toString().orEmpty()
+            val almacenToken = com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(this)
+
+            val resultadoToken = viewModel.validarYGuardarTokenJwt(
+                tokenJwt = tokenJwt,
+                usuario = usuario,
+                exigirTokenObligatorio = sesionExpiradaPor401,
+                almacenToken = almacenToken
+            )
+            if (resultadoToken is LoginViewModel.ResultadoValidacionTokenJwt.Invalido) {
+                binding.tilTokenJwt.error = resultadoToken.mensaje
+                com.agrovalle.cosecha.util.FeedbackUtil.ejecutarFeedbackConfirmacion(this, esAlerta = true)
+                return@setOnClickListener
+            }
+
+            binding.tilTokenJwt.error = null
             viewModel.iniciarTurno()
             startActivity(Intent(this, MenuActivity::class.java))
         }

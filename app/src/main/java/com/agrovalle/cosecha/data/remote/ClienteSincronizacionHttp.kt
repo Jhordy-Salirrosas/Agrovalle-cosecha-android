@@ -54,13 +54,16 @@ object ConfiguracionSincronizacion {
     }
 
     fun obtenerTokenSesion(context: Context): String? {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NOMBRE, Context.MODE_PRIVATE)
-        return prefs.getString(CLAVE_TOKEN_JWT, null)?.trim()?.ifBlank { null }
+        return com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(context).obtenerToken()
     }
 
     fun guardarTokenSesion(context: Context, tokenJwt: String?) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NOMBRE, Context.MODE_PRIVATE)
-        prefs.edit().putString(CLAVE_TOKEN_JWT, tokenJwt?.trim()).apply()
+        val almacen = com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(context)
+        if (tokenJwt.isNullOrBlank()) {
+            almacen.limpiarToken()
+        } else {
+            almacen.guardarToken(tokenJwt)
+        }
     }
 }
 
