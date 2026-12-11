@@ -178,7 +178,79 @@ class AgroValleDatabaseMigrationTest {
     }
 
     @Test
-    fun migrateAll1To6() {
+    fun migrate6To7() {
+        helper.createDatabase(TEST_DB, 6).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO parihuelas (id, codigo, estado, variedad, cuartel, clp, cuadrilla, conteo_jabas, pisos, hora_inicio, hora_sellado, motivo_sellado_anticipado)
+                VALUES (1, 'PAR-600-0001', 'SELLADA', 'Biloxi', 'Cuartel 01', 'CLP-01', 'C-01', 120, 4, 1700000000000, 1700001000000, NULL)
+                """.trimIndent()
+            )
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(
+            TEST_DB,
+            7,
+            true,
+            AgroValleDatabase.MIGRATION_6_7
+        )
+        migratedDb.execSQL(
+            """
+            INSERT INTO despachos (id, placa_furgon, operador, estado, fecha_inicio, fecha_cierre, sincronizado)
+            VALUES (1, 'FURGON-01', 'Capataz', 'EN_CARGA', 1700002000000, NULL, 0)
+            """.trimIndent()
+        )
+        migratedDb.execSQL(
+            """
+            INSERT INTO despacho_parihuelas (despacho_id, parihuela_id, codigo_parihuela, variedad, cuartel, conteo_jabas, estado_original, fecha_hora_carga)
+            VALUES (1, 1, 'PAR-600-0001', 'Biloxi', 'Cuartel 01', 120, 'SELLADA', 1700002100000)
+            """.trimIndent()
+        )
+        migratedDb.query("SELECT codigo_parihuela FROM despacho_parihuelas WHERE despacho_id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("PAR-600-0001", cursor.getString(0))
+        }
+        migratedDb.close()
+    }
+
+    @Test
+    fun migrate7To8() {
+        helper.createDatabase(TEST_DB, 7).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO despachos (id, placa_furgon, operador, estado, fecha_inicio, fecha_cierre, sincronizado)
+                VALUES (1, 'FURGON-02', 'Capataz', 'EMITIDO', 1700002000000, 1700003000000, 0)
+                """.trimIndent()
+            )
+        }
+
+        val migratedDb = helper.runMigrationsAndValidate(
+            TEST_DB,
+            8,
+            true,
+            AgroValleDatabase.MIGRATION_7_8
+        )
+        migratedDb.execSQL(
+            """
+            INSERT INTO cola_sincronizacion (id, tipo_entidad, entidad_id, referencia_legible, payload_json, estado, intentos, ultimo_error, fecha_creacion, fecha_actualizacion)
+            VALUES (1, 'GUIA_DESPACHO', 1, 'GR-AV-0001', '{}', 'PENDIENTE', 0, NULL, 1700003100000, 1700003100000)
+            """.trimIndent()
+        )
+        migratedDb.execSQL(
+            """
+            INSERT INTO cierres_diarios (id, fecha_cierre, fundo, jornada, operador_cierre, total_jabas, total_kilos_netos, total_parihuelas, total_monto_destajo, fecha_hora_generacion, sincronizado)
+            VALUES (1, '2026-12-10', 'Fundo Principal Virú', 'Mañana', 'Capataz', 100, 300.5, 2, 450.75, 1700004000000, 0)
+            """.trimIndent()
+        )
+        migratedDb.query("SELECT estado FROM cola_sincronizacion WHERE id = 1").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals("PENDIENTE", cursor.getString(0))
+        }
+        migratedDb.close()
+    }
+
+    @Test
+    fun migrateAll1To8() {
         helper.createDatabase(TEST_DB, 1).use { db ->
             db.execSQL(
                 """
@@ -198,7 +270,9 @@ class AgroValleDatabaseMigrationTest {
                 AgroValleDatabase.MIGRATION_2_3,
                 AgroValleDatabase.MIGRATION_3_4,
                 AgroValleDatabase.MIGRATION_4_5,
-                AgroValleDatabase.MIGRATION_5_6
+                AgroValleDatabase.MIGRATION_5_6,
+                AgroValleDatabase.MIGRATION_6_7,
+                AgroValleDatabase.MIGRATION_7_8
             )
             .build()
             .apply {
