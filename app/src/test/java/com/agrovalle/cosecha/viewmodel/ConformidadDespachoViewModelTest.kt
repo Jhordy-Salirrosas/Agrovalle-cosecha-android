@@ -36,6 +36,7 @@ class ConformidadDespachoViewModelTest {
     fun conformeNormalRegistraSinExigirMotivo() = runBlocking {
         viewModel.seleccionarTipoConformidad(TipoConformidad.CONFORME_NORMAL)
         viewModel.actualizarFirmaResponsable("Carlos Mendoza")
+        viewModel.actualizarFirmaBase64(FIRMA_BASE64_DEMO)
 
         val solicitud = viewModel.solicitarConfirmacion()
         assertTrue(solicitud is ResultadoConformidad.ListaParaConfirmar)
@@ -49,7 +50,22 @@ class ConformidadDespachoViewModelTest {
         assertEquals(TipoConformidad.CONFORME_NORMAL, registro.tipoConformidad)
         assertNull(registro.motivoExcepcion)
         assertEquals("Carlos Mendoza", registro.firmaResponsable)
+        assertEquals(FIRMA_BASE64_DEMO, registro.firmaBase64)
         assertEquals(1, repositorioFalso.obtenerConformidades().size)
+    }
+
+    @Test
+    fun conformeNormalSinFirmaCanvasQuedaBloqueada() = runBlocking {
+        viewModel.seleccionarTipoConformidad(TipoConformidad.CONFORME_NORMAL)
+        viewModel.actualizarFirmaResponsable("Carlos Mendoza")
+
+        val solicitud = viewModel.solicitarConfirmacion()
+        assertTrue(solicitud is ResultadoConformidad.BloqueadaSinFirma)
+        assertFalse(solicitud.esExitoso)
+
+        val resultado = viewModel.procesarRegistroConformidad()
+        assertTrue(resultado is ResultadoConformidad.BloqueadaSinFirma)
+        assertEquals(0, repositorioFalso.obtenerConformidades().size)
     }
 
     @Test
@@ -57,6 +73,7 @@ class ConformidadDespachoViewModelTest {
         viewModel.seleccionarTipoConformidad(TipoConformidad.CONFORME_EXCEPCION)
         viewModel.actualizarMotivoExcepcion("Falta una parihuela por retraso en prefrío, autoriza jefe de campo")
         viewModel.actualizarFirmaResponsable("Ana Torres")
+        viewModel.actualizarFirmaBase64(FIRMA_BASE64_DEMO)
 
         val solicitud = viewModel.solicitarConfirmacion()
         assertTrue(solicitud is ResultadoConformidad.ListaParaConfirmar)
@@ -106,6 +123,11 @@ class ConformidadDespachoViewModelTest {
         )
         assertEquals("Luis Paredes", recreado.estadoConformidad.value.firmaResponsable)
         assertTrue(recreado.estadoConformidad.value.puedeConfirmar)
+    }
+
+    companion object {
+        private const val FIRMA_BASE64_DEMO =
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
     }
 
     private class ConformidadRepositorioFalso : ConformidadDespachoRepositorio {

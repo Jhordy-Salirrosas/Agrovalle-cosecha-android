@@ -42,6 +42,16 @@ sealed class ResultadoConformidad {
     ) : ResultadoConformidad() {
         override val esExitoso: Boolean = false
     }
+
+    /**
+     * Bloqueado porque la conformidad NORMAL no incluye firma manuscrita
+     * dibujada en el lienzo Canvas (AGV-012 criterio de aceptación).
+     */
+    data class BloqueadaSinFirma(
+        override val mensaje: String
+    ) : ResultadoConformidad() {
+        override val esExitoso: Boolean = false
+    }
 }
 
 /**
@@ -66,7 +76,24 @@ data class EstadoConformidadUi(
         get() = !firmaBase64.isNullOrBlank()
 
     val puedeConfirmar: Boolean
-        get() = !requiereMotivo || motivoExcepcion.trim().isNotEmpty()
+        get() {
+            val motivoOk = !requiereMotivo || motivoExcepcion.trim().isNotEmpty()
+            // La firma manuscrita es obligatoria en conformidad NORMAL (AGV-012).
+            val firmaOk = requiereMotivo || tieneFirmaDibujada
+            return motivoOk && firmaOk
+        }
+
+    companion object {
+        /** Catálogo de motivos predefinidos para conformidad por excepción (AGV-012). */
+        val MOTIVOS_EXCEPCION_PREDEFINIDOS: List<String> = listOf(
+            "Faltaron parihuelas por retraso en pre-frío",
+            "Rotura de precinto anterior reemplazada en campo",
+            "Temperatura levemente elevada autorizada por jefe de campo",
+            "Daño mecánico en una parihuela autorizado por calidad",
+            "Carga parcial autorizada por planta receptora",
+            "Otro (indicar en el motivo)"
+        )
+    }
 }
 
 /**
@@ -189,6 +216,18 @@ class ConformidadDespachoViewModel(
             return resultado
         }
 
+        if (actual.tipoConformidad == TipoConformidad.CONFORME_NORMAL &&
+            !actual.tieneFirmaDibujada
+        ) {
+            val mensajeError =
+                "La conformidad normal exige firma manuscrita del responsable en el recuadro. Dibújela antes de confirmar."
+            val resultado = ResultadoConformidad.BloqueadaSinFirma(mensajeError)
+            _estadoConformidad.update { anterior ->
+                anterior.copy(ultimoResultado = resultado)
+            }
+            return resultado
+        }
+
         val motivoLimpio = if (actual.tipoConformidad == TipoConformidad.CONFORME_EXCEPCION) {
             actual.motivoExcepcion.trim()
         } else {
@@ -232,6 +271,16 @@ class ConformidadDespachoViewModel(
                     errorMotivo = mensajeError,
                     ultimoResultado = resultado
                 )
+            }
+            return resultado
+        }
+
+        if (actual.tipoConformidad == TipoConformidad.CONFORME_NORMAL && !actual.tieneFirmaDibujada) {
+            val mensajeError =
+                "No se puede registrar conformidad normal sin la firma manuscrita del responsable."
+            val resultado = ResultadoConformidad.BloqueadaSinFirma(mensajeError)
+            _estadoConformidad.update { anterior ->
+                anterior.copy(ultimoResultado = resultado)
             }
             return resultado
         }

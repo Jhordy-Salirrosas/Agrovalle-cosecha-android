@@ -42,6 +42,17 @@ sealed class ResultadoControlTermico {
     ) : ResultadoControlTermico() {
         override val esExitoso: Boolean = false
     }
+
+    /**
+     * Bloqueado porque algún punto es ≥ 28 °C (temperatura crítica, AGV-011 escenario 2)
+     * y no se ingresó una observación obligatoria que lo justifique.
+     */
+    data class BloqueadoSinObservacionCritica(
+        val temperaturaMaxima: Double,
+        override val mensaje: String
+    ) : ResultadoControlTermico() {
+        override val esExitoso: Boolean = false
+    }
 }
 
 /**
@@ -57,6 +68,8 @@ data class EstadoControlTermicoUi(
     val errorPunto1: String? = null,
     val errorPunto2: String? = null,
     val errorPunto3: String? = null,
+    val observacion: String = "",
+    val errorObservacion: String? = null,
     val ultimoResultado: ResultadoControlTermico? = null
 ) {
     val puntosCompletados: Int
@@ -77,6 +90,20 @@ data class EstadoControlTermicoUi(
             val p3 = temperaturaPunto3 ?: return null
             return (p1 + p2 + p3) / 3.0
         }
+
+    /** Máximo de los 3 puntos (null si falta alguno). */
+    val temperaturaMaxima: Double?
+        get() {
+            val p1 = temperaturaPunto1 ?: return null
+            val p2 = temperaturaPunto2 ?: return null
+            val p3 = temperaturaPunto3 ?: return null
+            return maxOf(p1, p2, p3)
+        }
+
+    /** `true` cuando el máximo alcanza el umbral crítico de 28 °C (AGV-011 esc. 2). */
+    val tieneAlertaCritica: Boolean
+        get() = (temperaturaMaxima ?: Double.NEGATIVE_INFINITY) >=
+            ControlTermicoViewModel.TEMPERATURA_CRITICA_C
 }
 
 /**
@@ -99,7 +126,8 @@ class ControlTermicoViewModel(
             operador = savedStateHandle.get<String>(CLAVE_OPERADOR).orEmpty(),
             temperaturaPunto1 = savedStateHandle.get<Double>(CLAVE_TEMP_PUNTO_1),
             temperaturaPunto2 = savedStateHandle.get<Double>(CLAVE_TEMP_PUNTO_2),
-            temperaturaPunto3 = savedStateHandle.get<Double>(CLAVE_TEMP_PUNTO_3)
+            temperaturaPunto3 = savedStateHandle.get<Double>(CLAVE_TEMP_PUNTO_3),
+            observacion = savedStateHandle.get<String>(CLAVE_OBSERVACION).orEmpty()
         )
     )
     val estadoTermico: StateFlow<EstadoControlTermicoUi>
@@ -130,6 +158,20 @@ class ControlTermicoViewModel(
         savedStateHandle[CLAVE_CODIGO_PARIHUELA] = codigoLimpio
         _estadoTermico.update { anterior ->
             anterior.copy(codigoParihuela = codigoLimpio)
+        }
+    }
+
+    /**
+     * Guarda la observación que justifica una temperatura crítica (≥ 28 °C) o una
+     * anotación general del operador (AGV-011 escenario 2).
+     */
+    fun actualizarObservacion(observacion: String) {
+        savedStateHandle[CLAVE_OBSERVACION] = observacion
+        _estadoTermico.update { anterior ->
+            anterior.copy(
+                observacion = observacion,
+                errorObservacion = if (observacion.trim().isNotEmpty()) null else anterior.errorObservacion
+            )
         }
     }
 
@@ -222,6 +264,26 @@ class ControlTermicoViewModel(
         val p2 = actual.temperaturaPunto2!!
         val p3 = actual.temperaturaPunto3!!
         val promedio = (p1 + p2 + p3) / 3.0
+        val maximo = maxOf(p1, p2, p3)
+        val tieneAlerta = maximo >= TEMPERATURA_CRITICA_C
+        val observacionLimpia = actual.observacion.trim()
+
+        if (tieneAlerta && observacionLimpia.isEmpty()) {
+            val mensajeError = "Temperatura crítica detectada (${"%.1f".format(maximo)} °C ≥ " +
+                "${"%.1f".format(TEMPERATURA_CRITICA_C)} °C). Ingrese una observación obligatoria antes de avanzar."
+            val resultado = ResultadoControlTermico.BloqueadoSinObservacionCritica(
+                temperaturaMaxima = maximo,
+                mensaje = mensajeError
+            )
+            _estadoTermico.update { anterior ->
+                anterior.copy(
+                    errorObservacion = mensajeError,
+                    ultimoResultado = resultado
+                )
+            }
+            return resultado
+        }
+
         val placa = actual.placaFurgon.ifBlank { DespachoViewModel.PLACA_POR_DEFECTO }
         val codigoRef = actual.codigoParihuela.ifBlank { placa }
 
@@ -233,15 +295,29 @@ class ControlTermicoViewModel(
             temperaturaPunto2 = p2,
             temperaturaPunto3 = p3,
             temperaturaPromedio = promedio,
+            temperaturaMaxima = maximo,
+            alertaTermica = tieneAlerta,
+            observacion = observacionLimpia.ifBlank { null },
             fechaHoraRegistro = ahora
         )
         repositorio.guardarMedicionTermica(medicion)
 
+        val sufijoAlerta = if (tieneAlerta) {
+            " ⚠ Alerta térmica: máximo ${"%.1f".format(maximo)} °C ≥ ${"%.1f".format(TEMPERATURA_CRITICA_C)} °C " +
+                "(observación: $observacionLimpia)."
+        } else {
+            ""
+        }
         val resultado = ResultadoControlTermico.GuardadoExitoso(
             medicion = medicion,
-            mensaje = "Control térmico registrado (3/3 puntos). Promedio de pulpa: ${"%.1f".format(promedio)} °C."
+            mensaje = "Control térmico registrado (3/3 puntos). Promedio de pulpa: ${"%.1f".format(promedio)} °C.$sufijoAlerta"
         )
-        actualizarUltimoResultado(resultado)
+        _estadoTermico.update { anterior ->
+            anterior.copy(
+                errorObservacion = null,
+                ultimoResultado = resultado
+            )
+        }
         return resultado
     }
 
@@ -249,6 +325,7 @@ class ControlTermicoViewModel(
         savedStateHandle.remove<Double>(CLAVE_TEMP_PUNTO_1)
         savedStateHandle.remove<Double>(CLAVE_TEMP_PUNTO_2)
         savedStateHandle.remove<Double>(CLAVE_TEMP_PUNTO_3)
+        savedStateHandle.remove<String>(CLAVE_OBSERVACION)
         _estadoTermico.update { anterior ->
             anterior.copy(
                 temperaturaPunto1 = null,
@@ -257,6 +334,8 @@ class ControlTermicoViewModel(
                 errorPunto1 = null,
                 errorPunto2 = null,
                 errorPunto3 = null,
+                observacion = "",
+                errorObservacion = null,
                 ultimoResultado = null
             )
         }
@@ -299,12 +378,16 @@ class ControlTermicoViewModel(
         const val TEMPERATURA_MINIMA_C = -5.0
         const val TEMPERATURA_MAXIMA_C = 45.0
 
+        /** Umbral de temperatura crítica (AGV-011 escenario 2). */
+        const val TEMPERATURA_CRITICA_C = 28.0
+
         const val CLAVE_PLACA_FURGON = "termico_placa_furgon"
         const val CLAVE_CODIGO_PARIHUELA = "termico_codigo_parihuela"
         const val CLAVE_OPERADOR = "termico_operador"
         const val CLAVE_TEMP_PUNTO_1 = "termico_punto_1"
         const val CLAVE_TEMP_PUNTO_2 = "termico_punto_2"
         const val CLAVE_TEMP_PUNTO_3 = "termico_punto_3"
+        const val CLAVE_OBSERVACION = "termico_observacion"
     }
 }
 

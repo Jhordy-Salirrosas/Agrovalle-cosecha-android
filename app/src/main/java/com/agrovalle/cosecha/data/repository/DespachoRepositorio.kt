@@ -21,7 +21,13 @@ data class ParihuelaDespacho(
     val clp: String,
     val cuadrilla: String,
     val conteoJabas: Int,
-    val horaSellado: Date?
+    val horaSellado: Date?,
+    /**
+     * `true` cuando esta parihuela ya pertenece a un despacho FINALIZADO o EMITIDO
+     * (es decir, ya fue despachada en una guía anterior y no puede reutilizarse).
+     * Permite distinguir en la UI el motivo exacto del rechazo (AGV-010 escenario 2).
+     */
+    val yaDespachadaEnGuia: Boolean = false
 )
 
 /**
@@ -48,6 +54,21 @@ interface DespachoRepositorio {
     suspend fun quitarCargaParihuela(codigoParihuela: String, placaFurgon: String): Boolean
     suspend fun obtenerParihuelasCargadas(placaFurgon: String): List<RegistroCargaParihuela>
     suspend fun limpiarCargasEnCurso(placaFurgon: String)
+
+    /**
+     * Registra un evento de rechazo en la bitácora cuando se intenta cargar una
+     * parihuela no apta (ABIERTA, RETENIDA_CALIDAD, ya despachada, etc.) — AGV-010 escenario 2.
+     * Implementación por defecto vacía para no romper repositorios en memoria usados en pruebas.
+     */
+    suspend fun registrarRechazoEnBitacora(
+        parihuelaId: Long?,
+        codigoParihuela: String,
+        motivo: String,
+        responsable: String,
+        fechaHora: Date = Date()
+    ) {
+        // sin operación por defecto
+    }
 }
 
 /**
@@ -55,15 +76,28 @@ interface DespachoRepositorio {
  */
 class DespachoRepositorioRoom(
     private val parihuelaDao: ParihuelaDao,
-    private val despachoDao: DespachoDao
+    private val despachoDao: DespachoDao,
+    private val bitacoraDao: com.agrovalle.cosecha.data.local.dao.BitacoraDao? = null
 ) : DespachoRepositorio {
 
     override suspend fun obtenerParihuelaPorCodigo(codigo: String): ParihuelaDespacho? {
         val codigoLimpio = codigo.trim()
         val entidad = parihuelaDao.getByCodigo(codigoLimpio) ?: return null
+        val cargaPrevia = despachoDao.obtenerCargaPorCodigo(codigoLimpio)
+        var yaDespachadaEnGuia = false
         val estadoReportado = if (entidad.estado == EstadoParihuela.DESPACHADA) {
-            despachoDao.obtenerCargaPorCodigo(codigoLimpio)?.estadoOriginal
-                ?: EstadoParihuela.SELLADA
+            if (cargaPrevia != null) {
+                val despachoPrevio = despachoDao.obtenerDespachoPorId(cargaPrevia.despachoId)
+                val estadoDespacho = despachoPrevio?.estado
+                if (estadoDespacho == DespachoEntity.ESTADO_FINALIZADO ||
+                    estadoDespacho == DespachoEntity.ESTADO_EMITIDO
+                ) {
+                    yaDespachadaEnGuia = true
+                }
+                cargaPrevia.estadoOriginal
+            } else {
+                EstadoParihuela.SELLADA
+            }
         } else {
             entidad.estado
         }
@@ -76,8 +110,35 @@ class DespachoRepositorioRoom(
             clp = entidad.clp,
             cuadrilla = entidad.cuadrilla,
             conteoJabas = entidad.conteoJabas,
-            horaSellado = entidad.horaSellado
+            horaSellado = entidad.horaSellado,
+            yaDespachadaEnGuia = yaDespachadaEnGuia
         )
+    }
+
+    override suspend fun registrarRechazoEnBitacora(
+        parihuelaId: Long?,
+        codigoParihuela: String,
+        motivo: String,
+        responsable: String,
+        fechaHora: Date
+    ) {
+        val dao = bitacoraDao ?: return
+        val idReal = parihuelaId
+            ?: parihuelaDao.getByCodigo(codigoParihuela.trim())?.id
+            ?: return
+        val responsableLimpio = responsable.trim().ifEmpty { "Operador de turno" }
+        dao.insert(
+            com.agrovalle.cosecha.data.local.entity.BitacoraEntity(
+                parihuelaId = idReal,
+                evento = EVENTO_RECHAZO_DESPACHO,
+                detalle = "Código: ${codigoParihuela.trim()} • Motivo: $motivo • Responsable: $responsableLimpio",
+                fechaHora = fechaHora
+            )
+        )
+    }
+
+    companion object {
+        const val EVENTO_RECHAZO_DESPACHO = "RECHAZO_DESPACHO"
     }
 
     override suspend fun estaParihuelaCargada(codigo: String): Boolean {
@@ -158,8 +219,22 @@ class DespachoRepositorioLocal(
 
     private fun obtenerRoom(): DespachoRepositorioRoom {
         val db = AgroValleDatabase.obtenerInstanciaInicializada()
-        return DespachoRepositorioRoom(parihuelaDao, db.despachoDao())
+        return DespachoRepositorioRoom(parihuelaDao, db.despachoDao(), db.bitacoraDao())
     }
+
+    override suspend fun registrarRechazoEnBitacora(
+        parihuelaId: Long?,
+        codigoParihuela: String,
+        motivo: String,
+        responsable: String,
+        fechaHora: Date
+    ) = obtenerRoom().registrarRechazoEnBitacora(
+        parihuelaId,
+        codigoParihuela,
+        motivo,
+        responsable,
+        fechaHora
+    )
 
     override suspend fun obtenerParihuelaPorCodigo(codigo: String): ParihuelaDespacho? =
         obtenerRoom().obtenerParihuelaPorCodigo(codigo)

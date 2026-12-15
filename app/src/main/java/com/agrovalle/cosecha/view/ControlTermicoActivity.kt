@@ -102,6 +102,9 @@ class ControlTermicoActivity : AppCompatActivity() {
             etTemperaturaPunto3.doOnTextChanged { texto, _, _, _ ->
                 controlTermicoViewModel.registrarTemperaturaPunto(3, texto?.toString().orEmpty())
             }
+            etObservacionTermico.doOnTextChanged { texto, _, _, _ ->
+                controlTermicoViewModel.actualizarObservacion(texto?.toString().orEmpty())
+            }
             btnGuardarYAvanzar.setOnClickListener {
                 controlTermicoViewModel.guardarYAvanzar()
             }
@@ -133,6 +136,13 @@ class ControlTermicoActivity : AppCompatActivity() {
             tilPunto1.error = estado.errorPunto1
             tilPunto2.error = estado.errorPunto2
             tilPunto3.error = estado.errorPunto3
+            tilObservacionTermico.error = estado.errorObservacion
+
+            if (etObservacionTermico.text?.toString().orEmpty() != estado.observacion &&
+                estado.observacion.isNotBlank()
+            ) {
+                etObservacionTermico.setText(estado.observacion)
+            }
 
             val promedio = estado.temperaturaPromedio
             if (promedio != null && estado.puedeAvanzar) {
@@ -191,6 +201,13 @@ class ControlTermicoActivity : AppCompatActivity() {
                     ContextCompat.getColor(this, R.color.color_error)
                 binding.tvEstadoTermico.text = resultado.mensaje
             }
+            is ResultadoControlTermico.BloqueadoSinObservacionCritica -> {
+                FeedbackUtil.ejecutarFeedbackConfirmacion(this, esAlerta = true)
+                binding.cardResumenTermico.strokeColor =
+                    ContextCompat.getColor(this, R.color.color_error)
+                binding.tvEstadoTermico.text = resultado.mensaje
+                Toast.makeText(this, resultado.mensaje, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -200,6 +217,7 @@ class ControlTermicoActivity : AppCompatActivity() {
             etTemperaturaPunto1.setText("")
             etTemperaturaPunto2.setText("")
             etTemperaturaPunto3.setText("")
+            etObservacionTermico.setText("")
         }
         Toast.makeText(this, "Lecturas térmicas limpiadas", Toast.LENGTH_SHORT).show()
     }

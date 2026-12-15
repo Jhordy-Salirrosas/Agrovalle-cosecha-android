@@ -46,6 +46,17 @@ sealed class ResultadoValidacionParihuela {
         override val esAceptada: Boolean = false
     }
 
+    /**
+     * Rechazada porque la parihuela ya pertenece a un despacho con guía
+     * electrónica emitida o finalizada (AGV-010 escenario 2, motivo exacto).
+     */
+    data class RechazadaYaDespachadaEnGuia(
+        val codigo: String,
+        override val mensaje: String
+    ) : ResultadoValidacionParihuela() {
+        override val esAceptada: Boolean = false
+    }
+
     data class RechazadaNoEncontrada(
         val codigo: String,
         override val mensaje: String
@@ -85,7 +96,24 @@ data class EstadoDespachoUi(
     val codigosCargados: List<String> = emptyList(),
     val parihuelasCargadas: List<RegistroCargaParihuela> = emptyList(),
     val ultimoResultado: ResultadoValidacionParihuela? = null
-)
+) {
+    /** Suma de jabas de todas las parihuelas cargadas (AGV-010 criterio de aceptación). */
+    val totalJabasCargadas: Int
+        get() = parihuelasCargadas.sumOf { it.conteoJabas }
+
+    /**
+     * Tiempo total transcurrido entre la primera y la última carga del furgón,
+     * expresado en minutos (ventana bajo toldo). Es `null` si hay menos de dos cargas.
+     */
+    val tiempoBajoToldoMin: Long?
+        get() {
+            if (parihuelasCargadas.size < 2) return null
+            val fechas = parihuelasCargadas.map { it.fechaHoraCarga.time }
+            val inicio = fechas.min()
+            val fin = fechas.max()
+            return ((fin - inicio) / 60_000L).coerceAtLeast(0L)
+        }
+}
 
 /**
  * ViewModel para la validación y carga de parihuelas al furgón (AGV-010 y AGV-018).
@@ -177,6 +205,17 @@ class DespachoViewModel(
                 codigo = codigo,
                 mensaje = "Parihuela $codigo no encontrada. Verifique la etiqueta o registre primero la parihuela."
             )
+            registrarRechazoBitacora(null, codigo, "Parihuela no encontrada", ahora)
+            actualizarResultado(resultado)
+            return resultado
+        }
+
+        if (parihuela.yaDespachadaEnGuia) {
+            val resultado = ResultadoValidacionParihuela.RechazadaYaDespachadaEnGuia(
+                codigo = parihuela.codigo,
+                mensaje = "RECHAZADA: la parihuela ${parihuela.codigo} ya fue despachada en otra guía electrónica y no puede reutilizarse."
+            )
+            registrarRechazoBitacora(parihuela.id, parihuela.codigo, "Ya despachada en guía previa", ahora)
             actualizarResultado(resultado)
             return resultado
         }
@@ -194,6 +233,12 @@ class DespachoViewModel(
                 estadoActual = parihuela.estado,
                 mensaje = "RECHAZADA: la parihuela ${parihuela.codigo} $motivoEstado"
             )
+            registrarRechazoBitacora(
+                parihuela.id,
+                parihuela.codigo,
+                "Estado ${parihuela.estado.name} (no apta para cargar)",
+                ahora
+            )
             actualizarResultado(resultado)
             return resultado
         }
@@ -205,6 +250,7 @@ class DespachoViewModel(
                 codigo = parihuela.codigo,
                 mensaje = "RECHAZADA: la parihuela ${parihuela.codigo} ya fue validada y cargada en el furgón."
             )
+            registrarRechazoBitacora(parihuela.id, parihuela.codigo, "Duplicada en el furgón actual", ahora)
             actualizarResultado(resultado)
             return resultado
         }
@@ -300,7 +346,7 @@ class DespachoViewModel(
         val resultado = ResultadoValidacionParihuela.Quitada(
             codigo = codigoLimpio,
             estadoRestaurado = estadoRestaurado,
-            mensaje = "Parihuela $codigoLimpio quitada del furgón. Volvió a estado SELLADA."
+            mensaje = "Parihuela $codigoLimpio quitada del furgón. Volvió a estado ${estadoRestaurado.name}."
         )
         _estadoDespacho.update { anterior ->
             anterior.copy(
@@ -343,6 +389,24 @@ class DespachoViewModel(
     private fun actualizarResultado(resultado: ResultadoValidacionParihuela) {
         _estadoDespacho.update { anterior ->
             anterior.copy(ultimoResultado = resultado)
+        }
+    }
+
+    private suspend fun registrarRechazoBitacora(
+        parihuelaId: Long?,
+        codigoParihuela: String,
+        motivo: String,
+        fechaHora: Date
+    ) {
+        val responsable = _estadoDespacho.value.operador.ifBlank { "Operador de turno" }
+        runCatching {
+            repositorio.registrarRechazoEnBitacora(
+                parihuelaId = parihuelaId,
+                codigoParihuela = codigoParihuela,
+                motivo = motivo,
+                responsable = responsable,
+                fechaHora = fechaHora
+            )
         }
     }
 

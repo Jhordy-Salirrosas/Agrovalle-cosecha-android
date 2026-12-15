@@ -43,6 +43,12 @@ data class MedicionTermicaEntity(
     val tempPunto3: Double,
     @ColumnInfo(name = "temp_promedio")
     val tempPromedio: Double,
+    @ColumnInfo(name = "temp_maxima_c", defaultValue = "0")
+    val tempMaximaC: Double = 0.0,
+    @ColumnInfo(name = "alerta_termica", defaultValue = "0")
+    val alertaTermica: Boolean = false,
+    @ColumnInfo(name = "observacion")
+    val observacion: String? = null,
     @ColumnInfo(name = "fecha_hora_registro")
     val fechaHoraRegistro: Date,
     val sincronizado: Boolean = false

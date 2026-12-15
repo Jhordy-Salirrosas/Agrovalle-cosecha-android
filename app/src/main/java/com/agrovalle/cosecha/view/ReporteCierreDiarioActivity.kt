@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +23,7 @@ import com.agrovalle.cosecha.viewmodel.EstadoReporteCierreUi
 import com.agrovalle.cosecha.viewmodel.ReporteCierreDiarioViewModel
 import com.agrovalle.cosecha.viewmodel.ReporteCierreDiarioViewModelFactory
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 /**
@@ -190,19 +192,59 @@ class ReporteCierreDiarioActivity : AppCompatActivity() {
         dialogo.show(supportFragmentManager, ConfirmarDespachoDialogFragment.TAG)
     }
 
-    /** Exporta el CSV del cierre diario con Intent implícito ACTION_SEND + createChooser (S13). */
+    /**
+     * Exporta el CSV del cierre diario como archivo real (AGV-014 escenario 3):
+     *   1. Guarda el contenido en un archivo `.csv` dentro de `cacheDir/cierres/`.
+     *   2. Obtiene un `content://` URI firmado con [FileProvider].
+     *   3. Envía el archivo con `Intent.ACTION_SEND` + `EXTRA_STREAM` y `type = "text/csv"`,
+     *      otorgando permiso temporal de lectura.
+     */
     private fun compartirCsvCierre(fechaCierre: String, contenidoCsv: String) {
         FeedbackUtil.ejecutarFeedbackConfirmacion(this, esAlerta = false)
+        val archivoCsv = try {
+            guardarCsvEnCache(fechaCierre, contenidoCsv)
+        } catch (error: Exception) {
+            Toast.makeText(
+                this,
+                "No se pudo guardar el archivo CSV: ${error.message}",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val uri = FileProvider.getUriForFile(
+            this,
+            "$packageName.fileprovider",
+            archivoCsv
+        )
+
         val intentReporte = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
+            type = "text/csv"
             putExtra(Intent.EXTRA_SUBJECT, "Cierre diario AgroValle $fechaCierre (CSV)")
-            putExtra(Intent.EXTRA_TEXT, contenidoCsv)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val intentSelector = Intent.createChooser(
             intentReporte,
             getString(R.string.reporte_exportar_csv)
-        )
+        ).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        Toast.makeText(
+            this,
+            "CSV guardado en ${archivoCsv.name}",
+            Toast.LENGTH_SHORT
+        ).show()
         startActivity(intentSelector)
+    }
+
+    private fun guardarCsvEnCache(fechaCierre: String, contenidoCsv: String): File {
+        val carpeta = File(cacheDir, "cierres").apply { if (!exists()) mkdirs() }
+        val fechaSegura = fechaCierre.replace(Regex("[^0-9A-Za-z_-]"), "_")
+        val nombreArchivo = "cierre_diario_$fechaSegura.csv"
+        val archivo = File(carpeta, nombreArchivo)
+        archivo.writeText(contenidoCsv, Charsets.UTF_8)
+        return archivo
     }
 
     companion object {
