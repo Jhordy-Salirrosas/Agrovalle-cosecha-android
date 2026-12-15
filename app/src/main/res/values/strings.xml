@@ -75,9 +75,11 @@
     <string name="termico_titulo">Control Térmico de Pulpa</string>
     <string name="termico_rango_info">Rango válido del termómetro: -5.0 °C a 45.0 °C</string>
     <string name="termico_hint_parihuela">Código de parihuela o referencia (opcional)</string>
-    <string name="termico_punto_1">Punto 1 — Zona delantera</string>
-    <string name="termico_punto_2">Punto 2 — Zona central</string>
-    <string name="termico_punto_3">Punto 3 — Zona trasera</string>
+    <string name="termico_punto_1">Punto 1 — Base de la parihuela</string>
+    <string name="termico_punto_2">Punto 2 — Centro de la parihuela</string>
+    <string name="termico_punto_3">Punto 3 — Corona de la parihuela</string>
+    <string name="termico_hint_observacion">Observación (obligatoria si hay temperatura ≥ 28 °C)</string>
+    <string name="termico_aviso_critica">Alerta: temperatura máxima ≥ 28 °C. Debe registrar la observación antes de avanzar.</string>
     <string name="termico_promedio_pendiente">Promedio de pulpa: pendiente (faltan puntos)</string>
     <string name="termico_estado_pendiente">Complete los 3 puntos de temperatura para poder avanzar.</string>
     <string name="termico_guardar_y_avanzar">Registrar 3 puntos y avanzar</string>

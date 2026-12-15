@@ -62,7 +62,7 @@ import com.agrovalle.cosecha.data.repository.TransaccionRunner
         CierreDiarioEntity::class,
         CierreDestajoOperadorEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -98,7 +98,8 @@ abstract class AgroValleDatabase : RoomDatabase() {
     fun crearDespachoRepositorio(): DespachoRepositorioRoom {
         return DespachoRepositorioRoom(
             parihuelaDao = parihuelaDao(),
-            despachoDao = despachoDao()
+            despachoDao = despachoDao(),
+            bitacoraDao = bitacoraDao()
         )
     }
 
@@ -500,6 +501,27 @@ abstract class AgroValleDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migración 9 -> 10 (auditoría Sprint 3): agrega el umbral térmico crítico
+         * de 28 °C (AGV-011 escenario 2) a `mediciones_termicas`:
+         *  - `temp_maxima_c`: máximo de los 3 puntos para comparación rápida.
+         *  - `alerta_termica`: `1` cuando `temp_maxima_c >= 28.0` (alerta crítica).
+         *  - `observacion`: motivo/texto obligatorio cuando se activa la alerta.
+         */
+        val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `mediciones_termicas` ADD COLUMN `temp_maxima_c` REAL NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE `mediciones_termicas` ADD COLUMN `alerta_termica` INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(
+                    "ALTER TABLE `mediciones_termicas` ADD COLUMN `observacion` TEXT"
+                )
+            }
+        }
+
         fun inicializar(context: Context) {
             getInstance(context)
         }
@@ -525,7 +547,8 @@ abstract class AgroValleDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .build()
                     .also { instance = it }
