@@ -56,6 +56,20 @@ class LoginViewModel(
             savedStateHandle[KEY_POS_FUNDO] = value
         }
 
+    /** Usuario o identificador de sesión ingresado en el login. */
+    var usuarioSesion: String
+        get() = savedStateHandle[KEY_USUARIO_SESION] ?: ""
+        set(value) {
+            savedStateHandle[KEY_USUARIO_SESION] = value
+        }
+
+    /** Token JWT ingresado por el operador para sincronización Bearer. */
+    var tokenJwtIngresado: String
+        get() = savedStateHandle[KEY_TOKEN_JWT] ?: ""
+        set(value) {
+            savedStateHandle[KEY_TOKEN_JWT] = value
+        }
+
     // ------------------------------------------------------------------------
     // Derivados
     // ------------------------------------------------------------------------
@@ -73,6 +87,50 @@ class LoginViewModel(
         fundos.getOrElse(posicionFundo) { FUNDO_PRINCIPAL }
 
     /**
+     * Valida el token JWT (si se ingresó o si es obligatorio por reingreso tras 401)
+     * y lo guarda de forma segura en [almacenToken].
+     */
+    fun validarYGuardarTokenJwt(
+        tokenJwt: String,
+        usuario: String,
+        exigirTokenObligatorio: Boolean,
+        almacenToken: com.agrovalle.cosecha.data.local.AlmacenTokenJwt,
+        ahoraMs: Long = System.currentTimeMillis()
+    ): ResultadoValidacionTokenJwt {
+        val tokenLimpio = tokenJwt.trim()
+        val usuarioLimpio = usuario.trim()
+        usuarioSesion = usuarioLimpio
+        tokenJwtIngresado = tokenLimpio
+
+        if (tokenLimpio.isEmpty()) {
+            return if (exigirTokenObligatorio) {
+                ResultadoValidacionTokenJwt.Invalido(
+                    "Su sesión expiró (401). Ingrese un token JWT vigente para continuar y sincronizar la cola."
+                )
+            } else {
+                ResultadoValidacionTokenJwt.OmitidoModoOffline
+            }
+        }
+
+        if (!com.agrovalle.cosecha.util.JwtUtil.esFormatoJwtValido(tokenLimpio)) {
+            return ResultadoValidacionTokenJwt.Invalido(
+                "Formato de token JWT inválido. Debe contener encabezado, payload y firma separados por puntos."
+            )
+        }
+
+        if (com.agrovalle.cosecha.util.JwtUtil.estaExpirado(tokenLimpio, ahoraMs)) {
+            return ResultadoValidacionTokenJwt.Invalido(
+                "El token JWT ingresado ya está expirado. Solicite un nuevo token de sesión."
+            )
+        }
+
+        almacenToken.guardarToken(tokenJwt = tokenLimpio, usuario = usuarioLimpio)
+        return ResultadoValidacionTokenJwt.GuardadoValido(
+            usuario = almacenToken.obtenerUsuario().orEmpty().ifBlank { usuarioLimpio }
+        )
+    }
+
+    /**
      * Guarda el turno en la sesion compartida [SesionTurno].
      * @return la jornada y el fundo publicados, para que la Activity navegue.
      */
@@ -80,18 +138,27 @@ class LoginViewModel(
         val rol = rolSeleccionado()
         val jornada = jornadaSeleccionada()
         val fundo = fundoSeleccionado()
+        val operadorFinal = usuarioSesion.trim().ifBlank {
+            if (rol == SesionTurno.ROL_CAPATAZ) {
+                "Capataz de cuadrilla"
+            } else {
+                "Asistente de pesaje"
+            }
+        }
 
         SesionTurno.iniciar(
             rol = rol,
             jornada = jornada,
             fundo = fundo,
-            operador = if (rol == SesionTurno.ROL_CAPATAZ) {
-                "Capataz de cuadrilla"
-            } else {
-                "Asistente de pesaje"
-            }
+            operador = operadorFinal
         )
         return SesionIniciada(rol, jornada, fundo)
+    }
+
+    sealed class ResultadoValidacionTokenJwt {
+        data class GuardadoValido(val usuario: String) : ResultadoValidacionTokenJwt()
+        data object OmitidoModoOffline : ResultadoValidacionTokenJwt()
+        data class Invalido(val mensaje: String) : ResultadoValidacionTokenJwt()
     }
 
     /** Datos del turno ya confirmado (usado por la Activity para navegar). */
@@ -111,5 +178,7 @@ class LoginViewModel(
         private const val KEY_POS_ROL = "key_pos_rol"
         private const val KEY_POS_JORNADA = "key_pos_jornada"
         private const val KEY_POS_FUNDO = "key_pos_fundo"
+        private const val KEY_USUARIO_SESION = "key_usuario_sesion"
+        private const val KEY_TOKEN_JWT = "key_token_jwt"
     }
 }

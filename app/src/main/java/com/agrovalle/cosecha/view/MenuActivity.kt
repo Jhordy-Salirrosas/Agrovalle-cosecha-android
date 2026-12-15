@@ -83,9 +83,48 @@ class MenuActivity : AppCompatActivity() {
             startActivity(Intent(this, ReclamosPesoActivity::class.java))
         }
 
-        // Cerrar turno -> vuelve a Login limpiando la pila
+        // Sprint 3: Despacho al Furgón (AGV-010) con Intent explícito newIntent()
+        binding.btnDespachoFurgon.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val intentDespacho = DespachoActivity.newIntent(
+                context = this,
+                operador = rolActivo
+            )
+            startActivity(intentDespacho)
+        }
+
+        // Sprint 3: Cierre de Turno y Sincronización (AGV-013) con Intent explícito newIntent()
+        binding.btnCierreSincronizacion.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val jornadaActiva = SesionTurno.jornada.value ?: SesionTurno.JORNADA_MANANA_TXT
+            val fundoActivo = SesionTurno.fundo.value ?: "Fundo Principal Virú"
+            val intentSync = CierreSincronizacionActivity.newIntent(
+                context = this,
+                operador = rolActivo,
+                jornada = jornadaActiva,
+                fundo = fundoActivo
+            )
+            startActivity(intentSync)
+        }
+
+        // Sprint 3: Reporte de Cierre Diario y CSV (AGV-014) con Intent explícito newIntent()
+        binding.btnReporteCierreDiario.setOnClickListener {
+            val rolActivo = SesionTurno.rol.value ?: SesionTurno.ROL_CAPATAZ
+            val jornadaActiva = SesionTurno.jornada.value ?: SesionTurno.JORNADA_MANANA_TXT
+            val fundoActivo = SesionTurno.fundo.value ?: "Fundo Principal Virú"
+            val intentReporte = ReporteCierreDiarioActivity.newIntent(
+                context = this,
+                operador = rolActivo,
+                jornada = jornadaActiva,
+                fundo = fundoActivo
+            )
+            startActivity(intentReporte)
+        }
+
+        // Cerrar turno -> limpia token JWT (sin perder cola en Room) y vuelve a Login
         binding.btnCerrarTurno.setOnClickListener {
             SesionTurno.cerrar()
+            com.agrovalle.cosecha.data.local.AlmacenTokenJwtSeguro(this).limpiarToken()
             val intent = Intent(this, LoginActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
             }
