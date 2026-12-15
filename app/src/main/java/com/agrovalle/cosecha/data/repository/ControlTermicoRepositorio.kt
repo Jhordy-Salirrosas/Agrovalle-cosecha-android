@@ -19,6 +19,9 @@ data class MedicionTermica(
     val temperaturaPunto2: Double,
     val temperaturaPunto3: Double,
     val temperaturaPromedio: Double,
+    val temperaturaMaxima: Double = maxOf(temperaturaPunto1, temperaturaPunto2, temperaturaPunto3),
+    val alertaTermica: Boolean = false,
+    val observacion: String? = null,
     val fechaHoraRegistro: Date = Date()
 )
 
@@ -52,15 +55,19 @@ class ControlTermicoRepositorioRoom(
             tempPunto2 = medicion.temperaturaPunto2,
             tempPunto3 = medicion.temperaturaPunto3,
             tempPromedio = medicion.temperaturaPromedio,
+            tempMaximaC = medicion.temperaturaMaxima,
+            alertaTermica = medicion.alertaTermica,
+            observacion = medicion.observacion?.trim()?.ifBlank { null },
             fechaHoraRegistro = medicion.fechaHoraRegistro,
             sincronizado = false
         )
         val medicionId = controlTermicoDao.insertarMedicion(entidad)
+        val sufijoAlerta = if (entidad.alertaTermica) " ⚠" else ""
         sincronizacionDao.encolarRegistro(
             ColaSincronizacionEntity(
                 tipoEntidad = ColaSincronizacionEntity.TIPO_MEDICION_TERMICA,
                 entidadId = medicionId,
-                referenciaLegible = "${entidad.placaFurgon} • ${entidad.codigoParihuela} (${"%.1f".format(entidad.tempPromedio)} °C)",
+                referenciaLegible = "${entidad.placaFurgon} • ${entidad.codigoParihuela} (${"%.1f".format(entidad.tempPromedio)} °C$sufijoAlerta)",
                 payloadJson = com.agrovalle.cosecha.data.remote.ContratoSincronizacionErp.construirPayloadMedicionTermica(
                     medicionId = medicionId,
                     placaFurgon = entidad.placaFurgon,
@@ -102,6 +109,9 @@ class ControlTermicoRepositorioRoom(
             temperaturaPunto2 = tempPunto2,
             temperaturaPunto3 = tempPunto3,
             temperaturaPromedio = tempPromedio,
+            temperaturaMaxima = if (tempMaximaC > 0.0) tempMaximaC else maxOf(tempPunto1, tempPunto2, tempPunto3),
+            alertaTermica = alertaTermica,
+            observacion = observacion,
             fechaHoraRegistro = fechaHoraRegistro
         )
     }

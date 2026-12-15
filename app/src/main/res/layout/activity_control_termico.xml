@@ -170,6 +170,23 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- Observación obligatoria si hay temperatura crítica ≥ 28 °C (AGV-011 esc. 2) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilObservacionTermico"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/termico_hint_observacion">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etObservacionTermico"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLines="3" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <!-- Resumen y estado de validación -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardResumenTermico"

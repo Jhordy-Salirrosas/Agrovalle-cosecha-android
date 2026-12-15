@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Rutas expuestas por AgroValleFileProvider para compartir archivos generados
+  (CSV de cierre diario AGV-014, constancia de guía AGV-017, etc.) con otras apps
+  mediante Intent.ACTION_SEND + EXTRA_STREAM usando content:// URIs firmadas.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Cache interna de la app: getCacheDir() -->
+    <cache-path
+        name="agrovalle_cache"
+        path="." />
+    <!-- Carpeta interna de archivos: getFilesDir() -->
+    <files-path
+        name="agrovalle_files"
+        path="." />
+    <!-- Carpeta externa específica de la app: getExternalCacheDir() -->
+    <external-cache-path
+        name="agrovalle_external_cache"
+        path="." />
+</paths>

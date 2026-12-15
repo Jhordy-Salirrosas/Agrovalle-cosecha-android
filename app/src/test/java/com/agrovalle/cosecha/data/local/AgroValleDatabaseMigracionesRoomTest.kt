@@ -231,7 +231,8 @@ class AgroValleDatabaseMigracionesRoomTest {
                 AgroValleDatabase.MIGRATION_5_6,
                 AgroValleDatabase.MIGRATION_6_7,
                 AgroValleDatabase.MIGRATION_7_8,
-                AgroValleDatabase.MIGRATION_8_9
+                AgroValleDatabase.MIGRATION_8_9,
+                AgroValleDatabase.MIGRATION_9_10
             )
             .allowMainThreadQueries()
             .build()

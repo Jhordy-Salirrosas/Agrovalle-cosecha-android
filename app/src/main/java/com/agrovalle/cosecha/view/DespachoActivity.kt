@@ -236,7 +236,11 @@ class DespachoActivity : AppCompatActivity() {
             val etiquetaConteo =
                 if (estado.conteoParihuelasCargadas == 1) "1 cargada"
                 else "${estado.conteoParihuelasCargadas} cargadas"
-            tvConteoParihuelas.text = etiquetaConteo
+            val totalJabas = estado.totalJabasCargadas
+            val etiquetaJabas = " • $totalJabas jabas"
+            val tiempoMin = estado.tiempoBajoToldoMin
+            val etiquetaTiempo = if (tiempoMin != null) " • $tiempoMin min bajo toldo" else ""
+            tvConteoParihuelas.text = etiquetaConteo + etiquetaJabas + etiquetaTiempo
 
             val hayCargadas = estado.parihuelasCargadas.isNotEmpty()
             tvSinParihuelasCargadas.visibility = if (hayCargadas) View.GONE else View.VISIBLE

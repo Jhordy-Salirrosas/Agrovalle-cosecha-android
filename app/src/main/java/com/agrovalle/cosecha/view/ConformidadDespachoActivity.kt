@@ -231,6 +231,14 @@ class ConformidadDespachoActivity : AppCompatActivity() {
                 binding.tvEstadoConformidad.text = resultado.mensaje
                 Toast.makeText(this, resultado.mensaje, Toast.LENGTH_LONG).show()
             }
+            is ResultadoConformidad.BloqueadaSinFirma -> {
+                FeedbackUtil.ejecutarFeedbackConfirmacion(this, esAlerta = true)
+                binding.cardEstadoConformidad.strokeColor =
+                    ContextCompat.getColor(this, R.color.color_error)
+                binding.tvEstadoConformidad.text = resultado.mensaje
+                binding.tvEstadoFirmaCanvas.text = resultado.mensaje
+                Toast.makeText(this, resultado.mensaje, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
