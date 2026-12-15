@@ -823,7 +823,8 @@ class ParihuelaRepository(
                     }
 
                     EstadoParihuela.SELLADA,
-                    EstadoParihuela.SELLADA_ANTICIPADA -> {
+                    EstadoParihuela.SELLADA_ANTICIPADA,
+                    EstadoParihuela.DESPACHADA -> {
                         bitacoraDao.insert(
                             BitacoraEntity(
                                 parihuelaId = parihuela.id,
