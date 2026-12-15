@@ -37,6 +37,12 @@ class IncidenciasActivity : AppCompatActivity() {
         binding = ActivityIncidenciasBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setSupportActionBar(binding.toolbarIncidencias)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolbarIncidencias.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->

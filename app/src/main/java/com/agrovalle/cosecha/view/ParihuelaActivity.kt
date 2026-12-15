@@ -57,6 +57,12 @@ class ParihuelaActivity : AppCompatActivity() {
         binding = ActivityParihuelaBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setSupportActionBar(binding.toolbarParihuela)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolbarParihuela.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         NotificacionTiempoUtil.crearCanal(this)
         solicitarPermisoNotificacionesSiAplica()
         TiempoEsperaWorker.programarRevisionPeriodica(this)

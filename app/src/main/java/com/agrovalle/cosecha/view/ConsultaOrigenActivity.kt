@@ -50,6 +50,12 @@ class ConsultaOrigenActivity : AppCompatActivity() {
         binding = ActivityConsultaOrigenBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setSupportActionBar(binding.toolbarConsultaOrigen)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolbarConsultaOrigen.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         binding.btnConsultarOrigen.setOnClickListener {
             val codigo = binding.etCodigoConsulta.text?.toString().orEmpty()
             viewModel.consultarPorCodigo(codigo)

@@ -1,21 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AgroValleCosecha" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Primary brand color -->
+    <!--
+        Tema de la app: Light forzado para que todas las pantallas, diálogos y
+        popups (spinners, menús) se vean con fondo claro aunque el dispositivo
+        tenga el modo oscuro del sistema activado. Antes se usaba
+        DayNight.NoActionBar y en modo oscuro los AlertDialog / Spinners salían
+        en gris oscuro con botones ilegibles.
+    -->
+    <style name="Theme.AgroValleCosecha" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <!-- Colores de marca -->
         <item name="colorPrimary">@color/verde_agricola</item>
         <item name="colorPrimaryVariant">@color/verde_oscuro</item>
         <item name="colorOnPrimary">@color/white</item>
-        
-        <!-- Secondary brand color -->
+
         <item name="colorSecondary">@color/verde_claro</item>
         <item name="colorSecondaryVariant">@color/verde_agricola</item>
         <item name="colorOnSecondary">@color/text_primary</item>
-        
-        <!-- Status bar color -->
+
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:colorBackground">@color/fondo_app</item>
+
+        <!-- Barra de estado -->
         <item name="android:statusBarColor">@color/verde_oscuro</item>
         <item name="android:windowLightStatusBar">false</item>
-        
-        <!-- Background -->
+
+        <!-- Fondo -->
         <item name="android:windowBackground">@color/fondo_app</item>
+
+        <!-- Defaults de componentes Material que antes salían en gris oscuro -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.AgroValle.AlertDialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.AgroValle.AlertDialog.AppCompat</item>
+        <item name="textInputStyle">@style/Widget.AgroValle.TextInputLayout.Outlined</item>
+        <item name="android:spinnerStyle">@style/Widget.AgroValle.Spinner</item>
+        <item name="toolbarStyle">@style/Widget.AgroValle.Toolbar</item>
+    </style>
+
+    <!-- =========================================================
+         AlertDialog (MaterialAlertDialogBuilder) con tema claro
+         ========================================================= -->
+    <style name="ThemeOverlay.AgroValle.AlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/verde_agricola</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:background">@color/surface</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.AgroValle.Title.Text</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.AgroValle.Body.Text</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.AgroValle.Dialog.Button</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.AgroValle.Dialog.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.AgroValle.Dialog.Button</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.AgroValle.Dialog</item>
+        <item name="textInputStyle">@style/Widget.AgroValle.TextInputLayout.Outlined</item>
+        <item name="android:spinnerStyle">@style/Widget.AgroValle.Spinner</item>
+    </style>
+
+    <!-- AlertDialog (AppCompat.AlertDialog) con tema claro para los diálogos
+         construidos con androidx.appcompat.app.AlertDialog.Builder -->
+    <style name="ThemeOverlay.AgroValle.AlertDialog.AppCompat" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="colorPrimary">@color/verde_agricola</item>
+        <item name="colorAccent">@color/verde_agricola</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:background">@color/surface</item>
+        <item name="android:windowBackground">@drawable/bg_dialog_agrovalle</item>
+        <item name="textInputStyle">@style/Widget.AgroValle.TextInputLayout.Outlined</item>
+        <item name="android:spinnerStyle">@style/Widget.AgroValle.Spinner</item>
+    </style>
+
+    <style name="MaterialAlertDialog.AgroValle.Title.Text" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="MaterialAlertDialog.AgroValle.Body.Text" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <style name="ShapeAppearance.AgroValle.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="Widget.AgroValle.Dialog.Button" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/verde_agricola</item>
+        <item name="android:textStyle">bold</item>
+        <item name="rippleColor">@color/verde_claro</item>
+    </style>
+
+    <!-- =========================================================
+         TextInputLayout outlined con marca
+         ========================================================= -->
+    <style name="Widget.AgroValle.TextInputLayout.Outlined" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/surface</item>
+        <item name="boxStrokeColor">@color/verde_agricola</item>
+        <item name="hintTextColor">@color/verde_agricola</item>
+        <item name="android:textColorHint">@color/text_hint</item>
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.AgroValle.TextInputEditText</item>
+    </style>
+
+    <style name="ThemeOverlay.AgroValle.TextInputEditText" parent="ThemeOverlay.MaterialComponents.TextInputEditText.OutlinedBox">
+        <item name="editTextStyle">@style/Widget.AgroValle.TextInputEditText</item>
+        <item name="colorControlActivated">@color/verde_agricola</item>
+    </style>
+
+    <style name="Widget.AgroValle.TextInputEditText" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+
+    <!-- =========================================================
+         Spinner con popup claro
+         ========================================================= -->
+    <style name="Widget.AgroValle.Spinner" parent="Widget.AppCompat.Spinner">
+        <item name="android:popupBackground">@color/surface</item>
+        <item name="android:dropDownSelector">@color/verde_suave</item>
+        <item name="overlapAnchor">false</item>
+    </style>
+
+    <!-- =========================================================
+         Toolbar verde institucional por defecto
+         ========================================================= -->
+    <style name="Widget.AgroValle.Toolbar" parent="Widget.MaterialComponents.Toolbar.Primary">
+        <item name="android:background">@color/verde_agricola</item>
+        <item name="titleTextColor">@color/white</item>
+        <item name="subtitleTextColor">@color/white</item>
+        <item name="navigationIconTint">@color/white</item>
+        <item name="titleTextAppearance">@style/TextAppearance.AgroValle.Toolbar.Title</item>
+    </style>
+
+    <style name="TextAppearance.AgroValle.Toolbar.Title" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">18sp</item>
     </style>
 </resources>

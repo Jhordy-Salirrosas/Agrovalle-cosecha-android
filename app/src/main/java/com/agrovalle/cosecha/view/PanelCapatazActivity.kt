@@ -44,6 +44,12 @@ class PanelCapatazActivity : AppCompatActivity() {
         binding = ActivityPanelCapatazBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        setSupportActionBar(binding.toolbarPanelCapataz)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        binding.toolbarPanelCapataz.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
